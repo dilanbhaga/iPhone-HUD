@@ -1,15 +1,24 @@
 {
-  "name": "HUD",
-  "short_name": "HUD",
-  "description": "Time, date, weather, timer and stopwatch at a glance.",
+  "name": "Iron HUD",
+  "short_name": "Iron HUD",
+  "description": "Iron Man style HUD: clock, weather, timer and stopwatch.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#070102",
+  "theme_color": "#070102",
   "icons": [
-    { "src": "icons/icon-180.png", "sizes": "180x180", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "icons/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }

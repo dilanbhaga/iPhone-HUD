@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Iron HUD Widgets</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#070102">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Rajdhani:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; counter-reset: step; }
+  .steps li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; counter-increment: step; }
+  .steps li::before {
+    content: counter(step);
+    display: grid; place-items: center; width: 34px; height: 34px;
+    font-family: var(--hud); font-weight: 700; font-size: 15px; color: #1a0402; background: var(--gold);
+    clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  }
+  .steps h2 { margin: 4px 0 4px; font-size: 19px; font-weight: 700; letter-spacing: .04em; color: var(--text); }
+  .steps p { margin: 0; font-size: 16px; line-height: 1.45; color: var(--muted); }
+  .steps b { color: var(--gold-light); }
+  .steps .chip { display: inline-block; margin-top: 10px; }
+  .copied { margin: 8px 0 0; font-size: 15px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+  .code { width: 100%; height: 120px; margin-top: 10px; resize: none; border: 1px solid var(--gold-dim); background: rgba(0,0,0,.45); color: var(--muted); font: 11px ui-monospace, Menlo, monospace; padding: 8px; }
+  .back { justify-self: start; }
+  .intro { margin: 0; font-size: 17px; line-height: 1.45; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="scan" aria-hidden="true"></div>
+<main class="app">
+  <a class="chip back" href="./">‹ Back to HUD</a>
+  <header class="top">
+    <div class="brand"><span class="tag">J.A.R.V.I.S</span></div>
+    <h1 class="greet">Home Screen Widgets</h1>
+    <p class="intro">Red and gold widgets with the time, weather, battery, calendar, reminders, sunrise and sunset, and a countdown. Pick any size, including Lock Screen.</p>
+  </header>
+
+  <section class="panel">
+    <ol class="steps">
+      <li>
+        <div>
+          <h2>Get Scriptable</h2>
+          <p>It's a free app that runs the widgets.</p>
+          <a class="chip" href="https://apps.apple.com/app/scriptable/id1405459188">Open App Store</a>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h2>Copy the widget</h2>
+          <p>Tap the button below.</p>
+          <button id="copy" class="chip" type="button">Copy Widget Code</button>
+          <p id="copied" class="copied" hidden>Copied</p>
+          <textarea id="code" class="code" readonly aria-label="Widget code" hidden></textarea>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h2>Paste it into Scriptable</h2>
+          <p>Open Scriptable and tap <b>+</b> at the top. Tap in the empty page and choose <b>Paste</b>. Tap the name at the top, call it <b>Iron HUD</b>, then tap <b>Done</b>.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h2>Run it once</h2>
+          <p>Tap <b>Iron HUD</b> in Scriptable. Tap <b>Allow</b> for Location, Calendar and Reminders. Then pick a size to see a preview.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h2>Add it to your Home Screen</h2>
+          <p>Press and hold an empty spot on your Home Screen. Tap <b>Edit</b>, then <b>Add Widget</b>. Find <b>Scriptable</b>, pick a size, and tap <b>Add Widget</b>.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h2>Point it at Iron HUD</h2>
+          <p>Press and hold the new widget and tap <b>Edit Widget</b>. Set <b>Script</b> to <b>Iron HUD</b>.</p>
+          <p>For a countdown, type a name and date in <b>Parameter</b>, like <b>Trip, 2026-12-24</b>.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+</main>
+<script>
+(() => {
+  const btn = document.getElementById('copy');
+  const area = document.getElementById('code');
+  const done = document.getElementById('copied');
+  let code = '';
+  fetch('widgets/IronHUD.js').then((r) => r.text()).then((t) => { code = t; area.value = t; }).catch(() => {});
+  btn.addEventListener('click', async () => {
+    if (!code) { btn.textContent = 'Still loading, try again'; return; }
+    try {
+      await navigator.clipboard.writeText(code);
+      done.hidden = false;
+      btn.textContent = 'Copy Again';
+    } catch {
+      area.hidden = false;
+      area.focus();
+      area.select();
+      area.setSelectionRange(0, code.length);
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch {}
+      done.hidden = !ok;
+      if (!ok) btn.textContent = 'Select all the text below and copy it';
+    }
+  });
+})();
+</script>
+</body>
+</html>

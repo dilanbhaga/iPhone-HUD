@@ -3,54 +3,83 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>HUD</title>
-<meta name="description" content="A clean at-a-glance screen for your iPhone: time, date, weather, timer and stopwatch.">
+<title>Iron HUD</title>
+<meta name="description" content="An Iron Man style heads-up display for your iPhone: clock, weather, timer and stopwatch.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="HUD">
-<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-title" content="Iron HUD">
+<meta name="theme-color" content="#070102">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" href="icons/icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Rajdhani:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main class="app">
+<div class="scan" aria-hidden="true"></div>
 
-  <section class="clock" aria-label="Time and date">
-    <p id="date" class="date">&nbsp;</p>
-    <p id="time" class="time">--:--</p>
+<main class="app">
+  <header class="top">
+    <div class="brand">
+      <span class="tag">J.A.R.V.I.S</span>
+      <span id="sys" class="sys"><i></i>All systems online</span>
+    </div>
+    <p id="greet" class="greet">Hello, boss</p>
+  </header>
+
+  <section class="reactor" aria-label="Time and date">
+    <svg class="rings" viewBox="0 0 320 320" aria-hidden="true">
+      <g class="spin slow"><circle cx="160" cy="160" r="152" class="ticks"/></g>
+      <g class="spin rev"><circle cx="160" cy="160" r="140" class="segs"/></g>
+      <circle cx="160" cy="160" r="127" class="track"/>
+      <circle id="sec-arc" cx="160" cy="160" r="127" class="sec" transform="rotate(-90 160 160)"/>
+      <g class="spin med"><circle cx="160" cy="160" r="114" class="dots"/></g>
+      <circle cx="160" cy="160" r="104" class="inner"/>
+    </svg>
+    <div class="face">
+      <p id="time" class="time">--:--</p>
+      <p class="secs"><span id="secs">00</span><span class="secs-l">SEC</span></p>
+      <p id="date" class="date">&nbsp;</p>
+    </div>
   </section>
 
-  <section id="weather" class="card weather" data-sky="night" aria-label="Weather">
-    <div class="w-head">
+  <section id="weather" class="panel weather" aria-label="Weather">
+    <div class="p-head">
+      <span class="p-title">Atmospherics</span>
       <button id="w-place" class="w-place" type="button" aria-label="Change location">
-        <span id="w-city">My Location</span>
+        <span id="w-city">Locating</span>
         <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 5.5 10 2 6.5 9.5 5.6 6.4z" fill="currentColor"/></svg>
       </button>
-      <span id="w-updated" class="w-updated"></span>
     </div>
     <div class="w-main">
       <button id="w-temp" class="w-temp" type="button" aria-label="Switch between Celsius and Fahrenheit">--°</button>
       <div class="w-side">
         <span id="w-icon" class="w-icon" aria-hidden="true"></span>
-        <span id="w-cond" class="w-cond">Finding weather…</span>
+        <span id="w-cond" class="w-cond">Scanning…</span>
         <span id="w-hl" class="w-hl"></span>
       </div>
+    </div>
+    <div class="w-sun">
+      <span>Sunrise <b id="w-rise">--:--</b></span>
+      <span>Sunset <b id="w-set">--:--</b></span>
     </div>
     <div id="w-hours" class="w-hours"></div>
     <form id="w-form" class="w-form" hidden>
       <input id="w-input" type="search" placeholder="Search for a city" autocomplete="off" enterkeyhint="search" aria-label="City">
       <div class="w-form-row">
-        <button id="w-use-loc" type="button" class="w-chip">Use My Location</button>
-        <button id="w-cancel" type="button" class="w-chip">Cancel</button>
+        <button id="w-use-loc" type="button" class="chip">Use My Location</button>
+        <button id="w-cancel" type="button" class="chip">Cancel</button>
       </div>
     </form>
     <p id="w-msg" class="w-msg" hidden></p>
+    <p class="w-foot"><span id="w-updated"></span></p>
   </section>
 
-  <section class="card tools" aria-label="Timer and stopwatch">
+  <section class="panel tools" aria-label="Timer and stopwatch">
+    <div class="p-head"><span class="p-title">Chrono</span></div>
     <div class="seg" role="tablist" aria-label="Clock tools">
       <button id="tab-timer" type="button" role="tab" aria-selected="true" aria-controls="timer-pane">Timer</button>
       <button id="tab-sw" type="button" role="tab" aria-selected="false" aria-controls="sw-pane">Stopwatch</button>
@@ -59,6 +88,7 @@
     <div id="timer-pane" class="pane" role="tabpanel" aria-labelledby="tab-timer">
       <div class="ring-wrap">
         <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="ticks-sm" cx="60" cy="60" r="58"/>
           <circle class="track" cx="60" cy="60" r="54"/>
           <circle id="ring" class="prog" cx="60" cy="60" r="54"/>
         </svg>
@@ -68,13 +98,13 @@
         </div>
       </div>
       <div id="presets" class="presets" role="group" aria-label="Timer length">
-        <button type="button" data-s="60">1 min</button>
-        <button type="button" data-s="180">3 min</button>
-        <button type="button" data-s="300">5 min</button>
-        <button type="button" data-s="600">10 min</button>
-        <button type="button" data-s="900">15 min</button>
-        <button type="button" data-s="1800">30 min</button>
-        <button type="button" data-s="3600">1 hr</button>
+        <button type="button" data-s="60">1m</button>
+        <button type="button" data-s="180">3m</button>
+        <button type="button" data-s="300">5m</button>
+        <button type="button" data-s="600">10m</button>
+        <button type="button" data-s="900">15m</button>
+        <button type="button" data-s="1800">30m</button>
+        <button type="button" data-s="3600">1h</button>
       </div>
       <div class="controls">
         <button id="t-cancel" type="button" class="round gray" disabled>Cancel</button>
@@ -93,14 +123,15 @@
   </section>
 
   <footer class="foot">
-    <button id="awake" type="button" class="pill" aria-pressed="false" hidden>Keep Screen On</button>
+    <a class="chip big" href="widget.html">Get Home Screen Widgets</a>
+    <button id="awake" type="button" class="chip big" aria-pressed="false" hidden>Keep Screen On</button>
   </footer>
 </main>
 
 <div id="alarm" class="alarm" role="alertdialog" aria-labelledby="alarm-title" hidden>
   <div class="alarm-card">
-    <p class="alarm-kicker">Timer</p>
-    <p id="alarm-title" class="alarm-title">Time's up</p>
+    <p class="alarm-kicker">Timer complete</p>
+    <p id="alarm-title" class="alarm-title">Time's up, boss.</p>
     <button id="alarm-stop" type="button" class="alarm-stop">Stop</button>
   </div>
 </div>

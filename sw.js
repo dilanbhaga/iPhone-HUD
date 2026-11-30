@@ -1,5 +1,5 @@
 // Network first so updates arrive; cached copy when offline (e.g. no signal on the road).
-const CACHE = 'hud-v3';
+const CACHE = 'iron-hud-v4';
 const ASSETS = [
   './',
   'index.html',
@@ -8,6 +8,8 @@ const ASSETS = [
   'manifest.webmanifest',
   'icons/icon-180.png',
   'icons/icon-512.png',
+  'widget.html',
+  'widgets/IronHUD.js',
 ];
 
 self.addEventListener('install', (e) => {

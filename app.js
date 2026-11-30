@@ -7,7 +7,7 @@
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 
   const prefs = Object.assign(
-    { unit: /^en-(US|LR)\b|^my\b/i.test(navigator.language || '') ? 'F' : 'C', place: null, tab: 'timer' },
+    { unit: 'C', place: null, tab: 'timer' },
     load('hud-prefs', {}),
   );
   const savePrefs = () => save('hud-prefs', prefs);
@@ -39,13 +39,22 @@
 
   // ---------- Clock ----------
   const timeFmt = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' });
-  const dateFmt = new Intl.DateTimeFormat([], { weekday: 'long', month: 'long', day: 'numeric' });
+  const dateFmt = new Intl.DateTimeFormat([], { weekday: 'short', day: 'numeric', month: 'short' });
+  const SEC_RING = 2 * Math.PI * 127;
+  $('sec-arc').style.strokeDasharray = String(SEC_RING);
+  function greeting(h) {
+    const part = h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Late night';
+    return `${part}, boss`;
+  }
   const uses12h = /h1[12]/.test(timeFmt.resolvedOptions().hourCycle || '') || /[AP]M/i.test(timeFmt.format(new Date(2020, 0, 1, 15)));
   const bareTime = (d) => timeFmt.formatToParts(d).filter((p) => p.type !== 'dayPeriod').map((p) => p.value).join('').trim();
   function tickClock() {
     const now = new Date();
     setText($('time'), bareTime(now));
-    setText($('date'), dateFmt.format(now));
+    setText($('date'), dateFmt.format(now).replace(/,/g, '').toUpperCase());
+    setText($('secs'), String(now.getSeconds()).padStart(2, '0'));
+    $('sec-arc').style.strokeDashoffset = String(SEC_RING * (1 - (now.getSeconds() + 1) / 60));
+    setText($('greet'), greeting(now.getHours()));
   }
 
   // ---------- Weather (Open-Meteo, no key needed) ----------
@@ -70,9 +79,9 @@
     const r = (a * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
     return `<line x1="${(16 + c * 9.5).toFixed(1)}" y1="${(16 + s * 9.5).toFixed(1)}" x2="${(16 + c * 12.5).toFixed(1)}" y2="${(16 + s * 12.5).toFixed(1)}"/>`;
   }).join('');
-  const SUN = `<circle cx="16" cy="16" r="6" fill="#ffd60a"/><g stroke="#ffd60a" stroke-width="2.2" stroke-linecap="round">${rays}</g>`;
-  const MOON = '<path d="M19 4.5a11.5 11.5 0 1 0 8.5 16.4A9.5 9.5 0 0 1 19 4.5z" fill="#e5e5ea"/>';
-  const CLOUD = (fill = '#fff') => `<path d="M9.5 26h13.5a5.5 5.5 0 0 0 .4-11A7.5 7.5 0 0 0 8.7 16.6 4.7 4.7 0 0 0 9.5 26z" fill="${fill}"/>`;
+  const SUN = `<circle cx="16" cy="16" r="5.5" fill="none" stroke="#f6b93b" stroke-width="2"/><g stroke="#f6b93b" stroke-width="2" stroke-linecap="round">${rays}</g>`;
+  const MOON = '<path d="M19 4.5a11.5 11.5 0 1 0 8.5 16.4A9.5 9.5 0 0 1 19 4.5z" fill="none" stroke="#ffdc8f" stroke-width="2" stroke-linejoin="round"/>';
+  const CLOUD = () => '<path d="M9.5 26h13.5a5.5 5.5 0 0 0 .4-11A7.5 7.5 0 0 0 8.7 16.6 4.7 4.7 0 0 0 9.5 26z" fill="#0b0203" stroke="#ffdc8f" stroke-width="2" stroke-linejoin="round"/>';
   function icon(k, day) {
     const sky = day ? SUN : MOON;
     const up = (s) => `<g transform="translate(0 -4)">${s}</g>`;
@@ -81,10 +90,10 @@
       case 'clear': body = sky; break;
       case 'partly': body = `<g transform="translate(-3 -4) scale(.85)">${sky}</g><g transform="translate(2 1)">${CLOUD()}</g>`; break;
       case 'cloud': body = CLOUD(); break;
-      case 'fog': body = '<g stroke="#e5e5ea" stroke-width="2.4" stroke-linecap="round"><line x1="5" y1="11" x2="27" y2="11"/><line x1="8" y1="17" x2="24" y2="17"/><line x1="5" y1="23" x2="27" y2="23"/></g>'; break;
-      case 'rain': body = up(CLOUD()) + '<g stroke="#64d2ff" stroke-width="2.2" stroke-linecap="round"><line x1="11" y1="25" x2="10" y2="29"/><line x1="16" y1="25" x2="15" y2="29"/><line x1="21" y1="25" x2="20" y2="29"/></g>'; break;
-      case 'snow': body = up(CLOUD()) + '<g fill="#fff"><circle cx="11" cy="27" r="1.6"/><circle cx="16" cy="29" r="1.6"/><circle cx="21" cy="27" r="1.6"/></g>'; break;
-      case 'storm': body = up(CLOUD()) + '<path d="M17 21l-4 6h3.5l-1.5 4 5-6.5h-3.5l1.5-3.5z" fill="#ffd60a"/>'; break;
+      case 'fog': body = '<g stroke="#ffdc8f" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="11" x2="27" y2="11"/><line x1="8" y1="17" x2="24" y2="17"/><line x1="5" y1="23" x2="27" y2="23"/></g>'; break;
+      case 'rain': body = up(CLOUD()) + '<g stroke="#ff6b5e" stroke-width="2.2" stroke-linecap="round"><line x1="11" y1="25" x2="10" y2="29"/><line x1="16" y1="25" x2="15" y2="29"/><line x1="21" y1="25" x2="20" y2="29"/></g>'; break;
+      case 'snow': body = up(CLOUD()) + '<g fill="#fff1dc"><circle cx="11" cy="27" r="1.6"/><circle cx="16" cy="29" r="1.6"/><circle cx="21" cy="27" r="1.6"/></g>'; break;
+      case 'storm': body = up(CLOUD()) + '<path d="M17 21l-4 6h3.5l-1.5 4 5-6.5h-3.5l1.5-3.5z" fill="#e3262e"/>'; break;
       default: body = CLOUD();
     }
     return `<svg viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
@@ -94,6 +103,10 @@
   let wx = load('hud-weather', null);
   let wxBusy = false;
 
+  function setSys(ok) {
+    $('sys').classList.toggle('down', !ok);
+    $('sys').lastChild.textContent = ok ? 'All systems online' : 'Satellite link down';
+  }
   function showWxMsg(text) { $('w-msg').hidden = !text; $('w-msg').textContent = text || ''; }
 
   function renderWeather() {
@@ -101,14 +114,19 @@
     const { current: c, daily: d, hourly: h } = wx.data;
     const k = kind(c.weather_code);
     const day = c.is_day === 1;
-    const dull = k !== 'clear' && k !== 'partly';
-    $('weather').dataset.sky = dull ? (day ? 'gray' : 'graynight') : (day ? 'day' : 'night');
     setText($('w-city'), wx.name || 'My Location');
     setText($('w-temp'), `${temp(c.temperature_2m)}°`);
     $('w-icon').innerHTML = icon(k, day);
     setText($('w-cond'), CONDITIONS[c.weather_code] || 'Weather');
-    setText($('w-hl'), `H:${temp(d.temperature_2m_max[0])}°  L:${temp(d.temperature_2m_min[0])}°`);
-    setText($('w-updated'), `Updated ${bareTime(new Date(wx.at))}${uses12h ? (new Date(wx.at).getHours() < 12 ? ' AM' : ' PM') : ''}`);
+    setText($('w-hl'), `H ${temp(d.temperature_2m_max[0])}°  L ${temp(d.temperature_2m_min[0])}°`);
+    const sunTime = (v) => {
+      if (!v) return '--:--';
+      const dt = new Date(v);
+      return `${bareTime(dt)}${uses12h ? (dt.getHours() < 12 ? ' AM' : ' PM') : ''}`;
+    };
+    setText($('w-rise'), sunTime(d.sunrise && d.sunrise[0]));
+    setText($('w-set'), sunTime(d.sunset && d.sunset[0]));
+    setText($('w-updated'), `Synced ${bareTime(new Date(wx.at))}${uses12h ? (new Date(wx.at).getHours() < 12 ? ' AM' : ' PM') : ''}`);
 
     const nowKey = c.time.slice(0, 13);
     let i0 = h.time.findIndex((t) => t.slice(0, 13) >= nowKey);
@@ -152,7 +170,7 @@
       latitude: lat.toFixed(3), longitude: lon.toFixed(3),
       current: 'temperature_2m,weather_code,is_day',
       hourly: 'temperature_2m,weather_code,is_day',
-      daily: 'temperature_2m_max,temperature_2m_min',
+      daily: 'temperature_2m_max,temperature_2m_min,sunrise,sunset',
       timezone: 'auto', forecast_days: '2',
     });
     const r = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`);
@@ -175,11 +193,14 @@
       wx = { data, name, lat, lon, at: Date.now(), gps: !prefs.place };
       save('hud-weather', wx);
       showWxMsg('');
+      setSys(true);
       renderWeather();
     } catch (e) {
+      setSys(!!wx);
       if (e && e.code === 1) {
         showWxMsg('Location is turned off for this app. Tap the place name to search for a city.');
         if (!wx) setText($('w-cond'), 'No location');
+        setText($('w-city'), 'Offline');
       } else if (!wx) {
         showWxMsg("Couldn't load the weather. Check your connection and try again.");
         setText($('w-cond'), 'Unavailable');
@@ -379,7 +400,7 @@
       }
     } catch { wantAwake = false; }
     awakeBtn.setAttribute('aria-pressed', String(wantAwake));
-    awakeBtn.textContent = wantAwake ? 'Screen Stays On' : 'Keep Screen On';
+    awakeBtn.textContent = wantAwake ? 'Screen Locked On' : 'Keep Screen On';
   }
   if ('wakeLock' in navigator) {
     awakeBtn.hidden = false;
