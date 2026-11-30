@@ -413,62 +413,14 @@
   }
 
   // ---------- JARVIS voice ----------
-  const canSpeak = 'speechSynthesis' in window;
-  // Rank the phone's voices: Premium/Enhanced British male voices sound most like JARVIS.
-  const NOVELTY = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|junior|ralph|kathy|fred/i;
-  const quality = (v) => /premium/i.test(`${v.voiceURI} ${v.name}`) ? 'Premium' : /enhanced/i.test(`${v.voiceURI} ${v.name}`) ? 'Enhanced' : '';
-  function score(v) {
-    let s = 0;
-    if (/en[-_]GB/i.test(v.lang)) s += 30;
-    else if (/^en/i.test(v.lang)) s += 10;
-    const q = quality(v);
-    if (q === 'Premium') s += 50;
-    if (q === 'Enhanced') s += 40;
-    if (/jamie|daniel|arthur|malcolm|oliver|james/i.test(v.name)) s += 15;
-    if (NOVELTY.test(v.name)) s -= 100;
-    if (v.localService === false) s -= 5;
-    return s;
-  }
-  const englishVoices = () => (canSpeak ? speechSynthesis.getVoices() : [])
-    .filter((v) => /^en/i.test(v.lang) && !NOVELTY.test(v.name))
-    .sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
-  function pickVoice() {
-    const vs = englishVoices();
-    return (prefs.voiceURI && vs.find((v) => v.voiceURI === prefs.voiceURI)) || vs[0] || null;
-  }
-  const voiceSelect = $('voice-select');
-  function fillVoices() {
-    const vs = englishVoices();
-    if (!vs.length) return;
-    $('voice-pick').hidden = false;
-    voiceSelect.textContent = '';
-    const auto = document.createElement('option');
-    auto.value = '';
-    auto.textContent = `Best available (${vs[0].name.replace(/\s*\(.*\)$/, '')})`;
-    voiceSelect.append(auto);
-    for (const v of vs) {
-      const o = document.createElement('option');
-      o.value = v.voiceURI;
-      const region = /GB/i.test(v.lang) ? 'British' : /AU/i.test(v.lang) ? 'Australian' : /IE/i.test(v.lang) ? 'Irish' : /ZA/i.test(v.lang) ? 'South African' : /IN/i.test(v.lang) ? 'Indian' : /US/i.test(v.lang) ? 'American' : v.lang;
-      const q = quality(v);
-      o.textContent = `${v.name.replace(/\s*\(.*\)$/, '')} · ${region}${q ? ` · ${q}` : ''}`;
-      voiceSelect.append(o);
-    }
-    voiceSelect.value = prefs.voiceURI && vs.some((v) => v.voiceURI === prefs.voiceURI) ? prefs.voiceURI : '';
-    const best = quality(vs[0]);
-    $('voice-tip').hidden = !!best;
-  }
-  if (canSpeak) {
-    fillVoices();
-    speechSynthesis.addEventListener?.('voiceschanged', fillVoices);
-    setTimeout(fillVoices, 800);
-    voiceSelect.addEventListener('change', () => {
-      prefs.voiceURI = voiceSelect.value || null;
-      savePrefs();
-      speak(`Voice updated. At your service, boss.`, true);
-    });
-    $('voice-test').addEventListener('click', () => speak(`Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}, boss. All systems online.`, true));
-  }
+  const { canSpeak, quality } = window.HUDVoice;
+  const pickVoice = () => window.HUDVoice.pick(prefs.voiceURI);
+  // Voice settings live on the Settings page; pick them up when coming back to the HUD.
+  window.addEventListener('pageshow', () => {
+    const p = load('hud-prefs', {});
+    prefs.voice = p.voice !== false;
+    prefs.voiceURI = p.voiceURI || null;
+  });
   // When the HUD runs inside the Scriptable "HUD" script, the iPhone's own speech engine talks
   // (it can use downloaded voices such as Jamie, which Safari often hides from web pages).
   let nativeVoice = false;
@@ -513,18 +465,7 @@
     return say.join(' ');
   }
   $('brief').addEventListener('click', () => { unlockAudio(); speak(briefingText(), true); });
-  const voiceBtn = $('voice');
-  function renderVoice() {
-    voiceBtn.setAttribute('aria-pressed', String(!!prefs.voice));
-    voiceBtn.textContent = prefs.voice ? 'Voice On' : 'Voice Off';
-  }
-  if (canSpeak) {
-    voiceBtn.addEventListener('click', () => {
-      prefs.voice = !prefs.voice; savePrefs(); renderVoice();
-      if (!prefs.voice) speechSynthesis.cancel();
-    });
-    renderVoice();
-  } else { voiceBtn.hidden = true; $('brief').hidden = true; }
+  if (!canSpeak) $('brief').hidden = true;
 
   // ---------- Boot-up sequence ----------
   function powerUpSound() {
@@ -770,9 +711,7 @@
       if (!data || typeof data !== 'object') return;
       if (data.host === 'scriptable' && !nativeVoice) {
         nativeVoice = true;
-        $('voice-pick').hidden = true;
         $('brief').hidden = false;
-        $('voice').hidden = false;
         if (!booted) setTimeout(startBoot, 250);
       }
       agenda = { events: Array.isArray(data.events) ? data.events : data.events === null ? null : [], reminders: Array.isArray(data.reminders) ? data.reminders : [], at: Number(data.at) || Date.now() };

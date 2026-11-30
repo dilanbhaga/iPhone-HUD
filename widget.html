@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>HUD Setup</title>
+<title>HUD Settings</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#03070b">
@@ -47,9 +47,18 @@
   <a class="chip back" href="./">‹ Back to HUD</a>
   <header class="top">
     <div class="brand"><span class="tag">J.A.R.V.I.S</span></div>
-    <h1 class="greet">Set up your HUD</h1>
-    <p class="intro">Press the <b>Action Button</b> to open the HUD. Hold the reactor in the HUD and slide to the torch to switch your flashlight.</p>
+    <h1 class="greet">Settings</h1>
+    <p class="intro">Voice, Action Button, calendar and wallpapers.</p>
   </header>
+
+  <section class="panel" id="voice">
+    <div class="p-head"><span class="p-title">JARVIS voice</span><button id="voice-toggle" type="button" class="chip" aria-pressed="true">Voice On</button></div>
+    <div class="vp-row">
+      <select id="voice-select" aria-label="Choose a voice"><option value="">Best available</option></select>
+      <button id="voice-test" type="button" class="chip">Test</button>
+    </div>
+    <p id="voice-tip" class="vp-tip">For a better voice, download a free one: <b>Settings › Accessibility › Spoken Content › Voices › English</b>, then <b>Jamie (Premium)</b> under United Kingdom. Safari may not list it, so pick the best one here.</p>
+  </section>
 
   <section class="panel">
     <div class="p-head"><span class="p-title">1 · The JARVIS shortcut</span></div>
@@ -84,26 +93,8 @@
     </ol>
   </section>
 
-  <section class="panel">
-    <div class="p-head"><span class="p-title">3 · The torch</span></div>
-    <ol class="steps">
-      <li>
-        <div>
-          <h2>Torch shortcut</h2>
-          <p>In <b>Shortcuts</b>, tap <b>+</b>, search <b>Set Flashlight</b> and add it. Tap <b>Turn</b> and change it to <b>Toggle</b>. Name the shortcut <b>Torch</b> (exactly that).</p>
-        </div>
-      </li>
-      <li>
-        <div>
-          <h2>Use it</h2>
-          <p>In the HUD, hold the reactor button, slide to the <b>torch</b> icon and let go. The first time, iPhone asks to open Shortcuts. Tap <b>Open</b>.</p>
-        </div>
-      </li>
-    </ol>
-  </section>
-
   <section class="panel" id="calendar">
-    <div class="p-head"><span class="p-title">4 · Your calendar (optional)</span></div>
+    <div class="p-head"><span class="p-title">3 · Your calendar (optional)</span></div>
     <p class="intro">Add these to the <b>JARVIS</b> shortcut, <b>above</b> Open URLs, and the HUD shows your agenda and battery.</p>
     <ol class="steps">
       <li>
@@ -136,11 +127,6 @@
   </section>
 
   <section class="panel">
-    <div class="p-head"><span class="p-title">JARVIS's voice</span></div>
-    <p class="intro">In the HUD, scroll to <b>JARVIS voice</b> and pick the best one in the list. Safari only lets websites use some of your iPhone's voices, so downloaded voices like Jamie may not show up.</p>
-  </section>
-
-  <section class="panel">
     <div class="p-head"><span class="p-title">Widget update (optional)</span></div>
     <p class="intro">Only if you still use the Scriptable widget: copy this, open <b>Iron HUD</b> in Scriptable, select all, and paste over it.</p>
     <div>
@@ -160,7 +146,61 @@
   </section>
 
 </main>
+<script src="voice.js"></script>
 <script>
+(() => {
+  // ---- Voice settings (shared with the HUD through saved preferences) ----
+  const KEY = 'hud-prefs';
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+  const write = (patch) => { try { localStorage.setItem(KEY, JSON.stringify({ ...read(), ...patch })); } catch {} };
+  const V = window.HUDVoice;
+  const sel = document.getElementById('voice-select');
+  const toggle = document.getElementById('voice-toggle');
+  const renderToggle = () => {
+    const on = read().voice !== false;
+    toggle.setAttribute('aria-pressed', String(on));
+    toggle.textContent = on ? 'Voice On' : 'Voice Off';
+  };
+  function fill() {
+    const vs = V.englishVoices();
+    if (!vs.length) return;
+    sel.textContent = '';
+    const auto = document.createElement('option');
+    auto.value = '';
+    auto.textContent = `Best available (${vs[0].name.replace(/\s*\(.*\)$/, '')})`;
+    sel.append(auto);
+    for (const v of vs) {
+      const o = document.createElement('option');
+      o.value = v.voiceURI;
+      const q = V.quality(v);
+      o.textContent = `${v.name.replace(/\s*\(.*\)$/, '')} · ${V.region(v.lang)}${q ? ` · ${q}` : ''}`;
+      sel.append(o);
+    }
+    const uri = read().voiceURI;
+    sel.value = uri && vs.some((v) => v.voiceURI === uri) ? uri : '';
+    document.getElementById('voice-tip').hidden = !!V.quality(vs[0]);
+  }
+  function say(text) {
+    if (!V.canSpeak) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const v = V.pick(read().voiceURI);
+    if (v) { try { u.voice = v; u.lang = v.lang; } catch {} }
+    u.rate = 0.96; u.pitch = V.quality(v || {}) ? 0.95 : 0.9;
+    speechSynthesis.speak(u);
+  }
+  if (V.canSpeak) {
+    fill();
+    speechSynthesis.addEventListener?.('voiceschanged', fill);
+    setTimeout(fill, 800);
+  } else {
+    document.getElementById('voice').hidden = true;
+  }
+  renderToggle();
+  toggle.addEventListener('click', () => { write({ voice: read().voice === false }); renderToggle(); });
+  sel.addEventListener('change', () => { write({ voiceURI: sel.value || null }); say('Voice updated. At your service, boss.'); });
+  document.getElementById('voice-test').addEventListener('click', () => say('Good evening, boss. All systems online.'));
+})();
 (() => {
   document.querySelectorAll('.copy-text').forEach((btn) => {
     const done = btn.parentElement.querySelector('.copied');

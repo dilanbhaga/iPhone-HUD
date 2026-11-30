@@ -55,7 +55,7 @@ button { font: inherit; color: inherit; }
   padding-bottom: calc(max(18px, env(safe-area-inset-bottom)) + 84px);
   padding-left: max(16px, env(safe-area-inset-left));
   padding-right: max(16px, env(safe-area-inset-right));
-  grid-template-areas: "top" "reactor" "agenda" "weather" "tools" "voice" "foot";
+  grid-template-areas: "top" "reactor" "agenda" "weather" "tools" "foot";
 }
 .top { grid-area: top; }
 .reactor { grid-area: reactor; }
@@ -67,7 +67,7 @@ button { font: inherit; color: inherit; }
   .app {
     max-width: 1100px;
     grid-template-columns: 1fr 1.1fr 1fr;
-    grid-template-areas: "top top top" "weather reactor tools" "agenda agenda agenda" "voice voice voice" "foot foot foot";
+    grid-template-areas: "top top top" "weather reactor tools" "agenda agenda agenda" "foot foot foot";
     align-items: start;
   }
 }
