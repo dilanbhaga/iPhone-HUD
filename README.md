@@ -10,7 +10,7 @@ A futuristic heads-up display for your iPhone, in ice blue.
 - Weather where you are: temperature, conditions, high and low, sunrise and sunset, and the next few hours
 - Timer with quick lengths and an alarm
 - Stopwatch with laps
-- Quick-launch buttons for WhatsApp, Instagram and Snapchat
+- App launcher: hold the reactor button in the bottom-right corner, slide to WhatsApp, Instagram or Snapchat, and let go to open it (or just tap the button)
 
 **Home Screen widgets** (made with the free Scriptable app), in any size, including Lock Screen:
 - A live clock, the date and a greeting

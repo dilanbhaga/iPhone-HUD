@@ -572,6 +572,117 @@
   boot.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') startBoot(); });
   $('boot-go').focus({ preventScroll: true });
 
+  // ---------- Radial app launcher ----------
+  // Hold the bottom-right button, slide to an app, let go to open it. A quick tap opens it too.
+  const fan = $('fan'), core = $('fan-core'), fanItems = [...fan.querySelectorAll('.fan-item')];
+  const fanLabel = $('fan-label');
+  const FAN_R = 118;
+  fanItems.forEach((el, i) => {
+    const t = fanItems.length === 1 ? 0.5 : i / (fanItems.length - 1);
+    const a = (180 + 90 * t) * Math.PI / 180; // from left (180°) to straight up (270°)
+    el.style.setProperty('--x', `${(Math.cos(a) * FAN_R).toFixed(1)}px`);
+    el.style.setProperty('--y', `${(Math.sin(a) * FAN_R).toFixed(1)}px`);
+    el.style.setProperty('--i', String(i));
+    el.dataset.angle = String(a);
+  });
+  // Light tap feedback where the phone supports it (iOS 18 Safari: switch toggles give a haptic tick).
+  const hapticEl = (() => {
+    try {
+      const l = document.createElement('label');
+      l.setAttribute('aria-hidden', 'true');
+      l.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden';
+      const inp = document.createElement('input');
+      inp.type = 'checkbox'; inp.setAttribute('switch', ''); inp.tabIndex = -1;
+      l.append(inp); document.body.append(l);
+      return l;
+    } catch { return null; }
+  })();
+  function haptic() {
+    try { if (navigator.vibrate) navigator.vibrate(8); else if (hapticEl) hapticEl.click(); } catch { /* no haptics */ }
+  }
+  let fanOpen = false, fanMode = null, holdTimer = 0, fanSel = -1, downX = 0, downY = 0;
+  function setFanOpen(v) {
+    fanOpen = v;
+    fan.dataset.open = String(v);
+    core.setAttribute('aria-expanded', String(v));
+    fanItems.forEach((el) => { el.tabIndex = v ? 0 : -1; });
+    if (!v) selectFan(-1);
+    fanLabel.querySelector('span').textContent = fanMode === 'drag' ? 'Slide to an app' : 'Tap an app';
+  }
+  function selectFan(i) {
+    if (i === fanSel) return;
+    fanSel = i;
+    fanItems.forEach((el, j) => el.classList.toggle('sel', j === i));
+    fan.classList.toggle('has-sel', i >= 0);
+    fanLabel.querySelector('b').textContent = i >= 0 ? fanItems[i].dataset.name : '';
+    fanLabel.querySelector('span').textContent = i >= 0 ? 'Release to open' : (fanMode === 'drag' ? 'Slide to an app' : 'Tap an app');
+    if (i >= 0) haptic();
+  }
+  function launch(el) {
+    window.__hudLastLaunch = el.getAttribute('href');
+    el.classList.add('launch');
+    haptic();
+    setTimeout(() => {
+      location.href = el.getAttribute('href');
+      el.classList.remove('launch');
+      setFanOpen(false);
+    }, 200);
+  }
+  function coreCenter() {
+    const r = core.getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+  }
+  function trackFan(x, y) {
+    const [cx, cy] = coreCenter();
+    const dx = x - cx, dy = y - cy, dist = Math.hypot(dx, dy);
+    if (dist < 46) { selectFan(-1); return; }
+    const a = (Math.atan2(dy, dx) + 2 * Math.PI) % (2 * Math.PI);
+    let best = -1, bestDiff = Infinity;
+    fanItems.forEach((el, i) => {
+      const diff = Math.abs(((a - Number(el.dataset.angle)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI);
+      if (diff < bestDiff) { bestDiff = diff; best = i; }
+    });
+    selectFan(bestDiff < 0.7 ? best : -1);
+  }
+  core.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    try { core.setPointerCapture(e.pointerId); } catch { /* fine */ }
+    downX = e.clientX; downY = e.clientY;
+    core.classList.add('press');
+    if (fanOpen) { fanMode = 'close'; return; }
+    fanMode = 'pending';
+    holdTimer = setTimeout(() => { fanMode = 'drag'; setFanOpen(true); haptic(); }, 170);
+  });
+  core.addEventListener('pointermove', (e) => {
+    if (fanMode === 'pending' && Math.hypot(e.clientX - downX, e.clientY - downY) > 10) {
+      clearTimeout(holdTimer); fanMode = 'drag'; setFanOpen(true); haptic();
+    }
+    if (fanMode === 'drag' && fanOpen) trackFan(e.clientX, e.clientY);
+  });
+  function endFan(cancel) {
+    core.classList.remove('press');
+    clearTimeout(holdTimer);
+    if (fanMode === 'pending') { fanMode = 'tap'; setFanOpen(true); }
+    else if (fanMode === 'close') { fanMode = null; setFanOpen(false); }
+    else if (fanMode === 'drag') {
+      if (!cancel && fanSel >= 0) launch(fanItems[fanSel]);
+      else setFanOpen(false);
+      fanMode = null;
+    }
+  }
+  core.addEventListener('pointerup', () => endFan(false));
+  core.addEventListener('pointercancel', () => endFan(true));
+  core.addEventListener('contextmenu', (e) => e.preventDefault());
+  core.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fanMode = 'tap'; setFanOpen(!fanOpen); if (fanOpen) fanItems[0].focus(); }
+  });
+  fanItems.forEach((el) => {
+    el.addEventListener('pointerenter', () => { if (fanOpen && fanMode === 'tap') selectFan(fanItems.indexOf(el)); });
+    el.addEventListener('click', (e) => { e.preventDefault(); launch(el); });
+  });
+  $('fan-scrim').addEventListener('click', () => { fanMode = null; setFanOpen(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && fanOpen) { fanMode = null; setFanOpen(false); core.focus(); } });
+
   // ---------- Run ----------
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
