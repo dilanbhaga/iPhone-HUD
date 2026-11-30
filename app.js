@@ -7,7 +7,7 @@
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 
   const prefs = Object.assign(
-    { unit: 'C', place: null, tab: 'timer' },
+    { unit: 'C', place: null, tab: 'timer', voice: true },
     load('hud-prefs', {}),
   );
   const savePrefs = () => save('hud-prefs', prefs);
@@ -410,6 +410,120 @@
       else { if (wakeLock) wakeLock.release(); wakeLock = null; lockScreen(); }
     });
   }
+
+  // ---------- JARVIS voice ----------
+  const canSpeak = 'speechSynthesis' in window;
+  function pickVoice() {
+    const vs = canSpeak ? speechSynthesis.getVoices() : [];
+    return vs.find((v) => /daniel|arthur/i.test(v.name) && /en[-_]GB/i.test(v.lang))
+      || vs.find((v) => /en[-_]GB/i.test(v.lang))
+      || vs.find((v) => /^en/i.test(v.lang))
+      || null;
+  }
+  if (canSpeak) { speechSynthesis.getVoices(); speechSynthesis.addEventListener?.('voiceschanged', pickVoice); }
+  function speak(text, force) {
+    if (!canSpeak || (!prefs.voice && !force)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const v = pickVoice();
+    if (v) { u.voice = v; u.lang = v.lang; }
+    u.rate = 1;
+    u.pitch = 0.95;
+    const btn = $('brief');
+    u.onstart = () => btn.classList.add('talking');
+    u.onend = u.onerror = () => btn.classList.remove('talking');
+    speechSynthesis.speak(u);
+  }
+  const spokenTime = (d) => `${bareTime(d)}${uses12h ? (d.getHours() < 12 ? ' AM' : ' PM') : ''}`;
+  function weatherSentence() {
+    if (!wx || !wx.data || !wx.data.current) return '';
+    const c = wx.data.current, dl = wx.data.daily;
+    const cond = (CONDITIONS[c.weather_code] || '').toLowerCase();
+    const where = wx.name && wx.name !== 'My Location' ? ` in ${wx.name}` : '';
+    return `It's ${temp(c.temperature_2m)} degrees${cond ? ` and ${cond}` : ''}${where}, with a high of ${temp(dl.temperature_2m_max[0])}.`;
+  }
+  function briefingText() {
+    const now = new Date();
+    const say = [`${greeting(now.getHours())}.`, `It's ${spokenTime(now)}.`];
+    const w = weatherSentence();
+    if (w) say.push(w);
+    if (timer.state === 'run') say.push(`Your timer has ${fmtClock(remaining()).replace(':', ' minutes ')} seconds left.`);
+    if (sw.run) say.push('The stopwatch is running.');
+    return say.join(' ');
+  }
+  $('brief').addEventListener('click', () => { unlockAudio(); speak(briefingText(), true); });
+  const voiceBtn = $('voice');
+  function renderVoice() {
+    voiceBtn.setAttribute('aria-pressed', String(!!prefs.voice));
+    voiceBtn.textContent = prefs.voice ? 'Voice On' : 'Voice Off';
+  }
+  if (canSpeak) {
+    voiceBtn.addEventListener('click', () => {
+      prefs.voice = !prefs.voice; savePrefs(); renderVoice();
+      if (!prefs.voice) speechSynthesis.cancel();
+    });
+    renderVoice();
+  } else { voiceBtn.hidden = true; $('brief').hidden = true; }
+
+  // ---------- Boot-up sequence ----------
+  function powerUpSound() {
+    if (!audio) return;
+    try {
+      const t = audio.currentTime;
+      const o = audio.createOscillator(), f = audio.createBiquadFilter(), g = audio.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(55, t);
+      o.frequency.exponentialRampToValueAtTime(880, t + 1.3);
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(300, t);
+      f.frequency.exponentialRampToValueAtTime(5000, t + 1.3);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.09, t + 0.4);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+      o.connect(f).connect(g).connect(audio.destination);
+      o.start(t); o.stop(t + 1.6);
+      setTimeout(chime, 1350);
+    } catch { /* no sound */ }
+  }
+  const boot = $('boot');
+  let booted = false;
+  function startBoot() {
+    if (booted) return;
+    booted = true;
+    unlockAudio();
+    powerUpSound();
+    boot.classList.add('on');
+    const fast = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const lines = [
+      ['Arc reactor', 'Online'],
+      ['Atmospherics', wx ? 'Online' : 'Linking'],
+      ['Chrono', 'Online'],
+      ['Voice', prefs.voice && canSpeak ? 'Online' : 'Muted'],
+    ];
+    const log = $('boot-log');
+    lines.forEach(([k, v], i) => setTimeout(() => {
+      const li = document.createElement('li');
+      const a = document.createElement('span'); a.textContent = k;
+      const b = document.createElement('b'); b.textContent = v;
+      li.append(a, b);
+      log.append(li);
+    }, fast ? 0 : 250 + i * 260));
+    setTimeout(() => {
+      const li = document.createElement('li');
+      li.className = 'final';
+      li.textContent = 'All systems online';
+      log.append(li);
+      const h = new Date().getHours();
+      speak(`${greeting(h)}. All systems online. ${weatherSentence()}`.trim());
+    }, fast ? 0 : 1450);
+    setTimeout(() => {
+      boot.classList.add('out');
+      setTimeout(() => { boot.hidden = true; }, 650);
+    }, fast ? 600 : 2500);
+  }
+  boot.addEventListener('click', startBoot);
+  boot.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') startBoot(); });
+  $('boot-go').focus({ preventScroll: true });
 
   // ---------- Run ----------
   document.addEventListener('visibilitychange', () => {

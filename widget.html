@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Iron HUD Widgets</title>
+<title>Iron HUD Extras</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#070102">
@@ -30,6 +30,11 @@
   .code { width: 100%; height: 120px; margin-top: 10px; resize: none; border: 1px solid var(--gold-dim); background: rgba(0,0,0,.45); color: var(--muted); font: 11px ui-monospace, Menlo, monospace; padding: 8px; }
   .back { justify-self: start; }
   .intro { margin: 0; font-size: 17px; line-height: 1.45; color: var(--muted); }
+  .intro b { color: var(--gold-light); }
+  .walls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .walls figure { margin: 0; display: grid; gap: 6px; }
+  .walls img { width: 100%; height: auto; display: block; border: 1px solid var(--gold-dim); -webkit-touch-callout: default; }
+  .walls figcaption { font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); text-align: center; }
 </style>
 </head>
 <body>
@@ -38,8 +43,8 @@
   <a class="chip back" href="./">‹ Back to HUD</a>
   <header class="top">
     <div class="brand"><span class="tag">J.A.R.V.I.S</span></div>
-    <h1 class="greet">Home Screen Widgets</h1>
-    <p class="intro">Red and gold widgets with the time, weather, battery, calendar, reminders, sunrise and sunset, and a countdown. Pick any size, including Lock Screen.</p>
+    <h1 class="greet">Widgets, Siri &amp; Wallpapers</h1>
+    <p class="intro">Red and gold widgets, a JARVIS voice you can call with Siri, alerts, and matching wallpapers.</p>
   </header>
 
   <section class="panel">
@@ -69,7 +74,7 @@
       <li>
         <div>
           <h2>Run it once</h2>
-          <p>Tap <b>Iron HUD</b> in Scriptable. Tap <b>Allow</b> for Location, Calendar and Reminders. Then pick a size to see a preview.</p>
+          <p>Tap <b>Iron HUD</b> in Scriptable. Tap <b>Allow</b> for Location, Calendar, Reminders and Notifications. JARVIS will read you a briefing.</p>
         </div>
       </li>
       <li>
@@ -83,9 +88,48 @@
           <h2>Point it at Iron HUD</h2>
           <p>Press and hold the new widget and tap <b>Edit Widget</b>. Set <b>Script</b> to <b>Iron HUD</b>.</p>
           <p>For a countdown, type a name and date in <b>Parameter</b>, like <b>Trip, 2026-12-24</b>.</p>
+          <p>Tap the widget any time to hear a briefing.</p>
         </div>
       </li>
     </ol>
+  </section>
+
+  <section class="panel">
+    <div class="p-head"><span class="p-title">Talk to JARVIS</span></div>
+    <ol class="steps">
+      <li>
+        <div>
+          <h2>Make a Siri shortcut</h2>
+          <p>Open the <b>Shortcuts</b> app and tap <b>+</b>. Tap <b>Add Action</b>, search for <b>Scriptable</b>, and pick <b>Run Script</b>. Tap <b>Script</b> and choose <b>Iron HUD</b>.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h2>Name it JARVIS</h2>
+          <p>Tap the name at the top, type <b>JARVIS</b>, then tap <b>Done</b>.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h2>Say it</h2>
+          <p>Say <b>"Hey Siri, JARVIS"</b>. You'll hear the weather, your next event, reminders, battery and countdown.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="panel">
+    <div class="p-head"><span class="p-title">JARVIS alerts</span></div>
+    <p class="intro">Once the widget is set up, JARVIS sends you a morning briefing at 7:30, a heads-up 10 minutes before events, and a warning when your battery is low. To turn them off, go to <b>Settings › Notifications › Scriptable</b>.</p>
+  </section>
+
+  <section class="panel">
+    <div class="p-head"><span class="p-title">Wallpapers</span></div>
+    <p class="intro">Press and hold a picture, then tap <b>Save to Photos</b>. Then go to <b>Settings › Wallpaper › Add New Wallpaper › Photos</b> and pick it.</p>
+    <div class="walls">
+      <figure><img src="wallpapers/iron-hud-lock.png" alt="Lock Screen wallpaper: glowing red and gold arc reactor" loading="lazy"><figcaption>Lock Screen</figcaption></figure>
+      <figure><img src="wallpapers/iron-hud-home.png" alt="Home Screen wallpaper: dimmed arc reactor so icons stay readable" loading="lazy"><figcaption>Home Screen</figcaption></figure>
+    </div>
   </section>
 </main>
 <script>

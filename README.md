@@ -3,6 +3,8 @@
 An Iron Man style heads-up display for your iPhone, in red and gold.
 
 **The app** (open it from your Home Screen):
+- A boot-up sequence with a power-up sound and a spoken JARVIS welcome
+- A **Brief me** button: JARVIS reads you the time and weather
 - A glowing clock inside spinning arc-reactor rings, with a seconds ring
 - A greeting that changes with the time of day ("Good evening, boss")
 - Weather where you are: temperature, conditions, high and low, sunrise and sunset, and the next few hours
@@ -15,6 +17,10 @@ An Iron Man style heads-up display for your iPhone, in red and gold.
 - Battery level
 - Your next calendar events and reminders
 - A countdown to a date you choose
+- Tap the widget, or say **"Hey Siri, JARVIS"**, for a spoken briefing
+- JARVIS alerts: a morning briefing, a heads-up before events, and a low-battery warning
+
+**Wallpapers** for the Lock Screen and Home Screen, in `wallpapers/`.
 
 ## Open the app
 
@@ -22,9 +28,9 @@ https://dilanbhaga.github.io/iPhone-HUD/
 
 In Safari, tap **Share › Add to Home Screen**.
 
-## Add the widgets
+## Add the widgets, Siri and wallpapers
 
-Open the app and tap **Get Home Screen Widgets** for step-by-step instructions, or go to
+Open the app and tap **Widgets, Siri & Wallpapers** for step-by-step instructions, or go to
 https://dilanbhaga.github.io/iPhone-HUD/widget.html
 
 ## Good to know
@@ -38,6 +44,7 @@ https://dilanbhaga.github.io/iPhone-HUD/widget.html
 | File | What it does |
 | --- | --- |
 | `index.html`, `style.css`, `app.js` | The Iron HUD app |
-| `widget.html` | Widget install steps and copy button |
+| `widget.html` | Widget, Siri and wallpaper steps, with a copy button |
+| `wallpapers/` | Lock Screen and Home Screen wallpapers (1290 × 2796) |
 | `widgets/IronHUD.js` | The widget script for Scriptable |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Home Screen icon and offline support |

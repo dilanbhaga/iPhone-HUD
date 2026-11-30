@@ -10,6 +10,9 @@
 // ---- Things you can change ----
 const NAME = "boss";        // what the greeting calls you
 const UNITS = "celsius";    // "celsius" or "fahrenheit"
+const ALERTS = true;        // JARVIS notifications on/off
+const MORNING = "07:30";    // time of the daily morning briefing alert (24-hour)
+const EVENT_WARNING = 10;   // minutes of warning before calendar events
 // Countdown: long-press the widget › Edit Widget › Parameter, and type
 //   Trip, 2026-12-24
 // Leave it empty to count down to New Year.
@@ -102,7 +105,7 @@ async function getEvents(max) {
       .filter((e) => e.endDate > now)
       .sort((a, b) => a.startDate - b.startDate)
       .slice(0, max)
-      .map((e) => ({ title: e.title, start: e.startDate, allDay: e.isAllDay }));
+      .map((e) => ({ id: e.identifier, title: e.title, start: e.startDate, allDay: e.isAllDay }));
   } catch (e) {
     return null; // no permission
   }
@@ -342,6 +345,7 @@ function base(w, h) {
   widget.backgroundColor = C.bg;
   widget.backgroundImage = backdrop(w, h);
   widget.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
+  widget.url = URLScheme.forRunningScript();
   return widget;
 }
 
@@ -497,6 +501,7 @@ function large(d) {
 // Lock Screen widgets (iOS shows these in one tint, so keep them simple).
 function lockRect(d) {
   const w = new ListWidget();
+  w.url = URLScheme.forRunningScript();
   w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
   const top = row(w, 4);
   if (d.wx) { addSymbol(top, weatherSymbol(d.wx.code, d.wx.day), 13, Color.white()); addText(top, `${Math.round(d.wx.temp)}° ${CONDITIONS[d.wx.code] || ""}`, Font.semiboldSystemFont(13), Color.white()); }
@@ -508,6 +513,7 @@ function lockRect(d) {
 }
 function lockCircle(d) {
   const w = new ListWidget();
+  w.url = URLScheme.forRunningScript();
   w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
   w.backgroundImage = reactor(120, d.b);
   w.addSpacer();
@@ -519,6 +525,7 @@ function lockCircle(d) {
 }
 function lockInline(d) {
   const w = new ListWidget();
+  w.url = URLScheme.forRunningScript();
   const bits = [];
   if (d.wx) bits.push(`${Math.round(d.wx.temp)}°`);
   bits.push(`${d.b.pct}%`);
@@ -527,19 +534,93 @@ function lockInline(d) {
   return w;
 }
 
+// ---- JARVIS voice briefing ----
+function spokenWhen(ev) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const evDay = new Date(ev.start); evDay.setHours(0, 0, 0, 0);
+  const diff = Math.round((evDay - today) / 86400000);
+  if (ev.allDay) return diff <= 0 ? "today" : diff === 1 ? "tomorrow" : `on ${dayName(ev.start)}`;
+  if (diff <= 0) return `at ${fmtTime(ev.start)}`;
+  if (diff === 1) return `tomorrow at ${fmtTime(ev.start)}`;
+  return `on ${dayName(ev.start)}`;
+}
+function dayName(d) { const f = new DateFormatter(); f.dateFormat = "EEEE"; return f.string(d); }
+
+function briefing(d) {
+  const say = [greeting()];
+  if (d.wx) {
+    const cond = (CONDITIONS[d.wx.code] || "").toLowerCase();
+    say.push(`It's ${Math.round(d.wx.temp)} degrees${cond ? ` and ${cond}` : ""}${d.wx.city && d.wx.city !== "Here" ? ` in ${d.wx.city}` : ""}, with a high of ${Math.round(d.wx.hi)}.`);
+  }
+  if (d.events && d.events.length) say.push(`Your next event is ${d.events[0].title} ${spokenWhen(d.events[0])}.`);
+  else if (d.events) say.push("Your calendar is clear.");
+  if (d.reminders && d.reminders.length) {
+    const n = d.reminders.length;
+    say.push(`You have ${n === 3 ? "a few" : n} reminder${n === 1 ? "" : "s"}. First up: ${d.reminders[0].title}.`);
+  }
+  if (d.b.charging) say.push(`Power at ${d.b.pct} percent and charging.`);
+  else if (d.b.pct <= 20) say.push(`Power is low, at ${d.b.pct} percent. I'd plug in soon.`);
+  else say.push(`Power at ${d.b.pct} percent.`);
+  if (d.cd.days > 0) say.push(`${d.cd.days} day${d.cd.days === 1 ? "" : "s"} until ${d.cd.label}.`);
+  else if (d.cd.days === 0) say.push(`${d.cd.label} is today.`);
+  return say.join(" ");
+}
+
+// ---- JARVIS alerts (notifications) ----
+async function scheduleAlerts(d) {
+  if (!ALERTS) return;
+  const state = readCache("alerts.json") || {};
+  try {
+    const [hh, mm] = MORNING.split(":").map(Number);
+    const morning = new Notification();
+    morning.identifier = "ironhud-morning";
+    morning.title = "J.A.R.V.I.S";
+    morning.body = `Good morning, ${NAME}. Tap for today's briefing.`;
+    morning.openURL = URLScheme.forRunningScript();
+    morning.setDailyTrigger(hh, mm, true);
+    await morning.schedule();
+
+    if (d.events) {
+      const ids = [];
+      for (const ev of d.events) {
+        if (ev.allDay) continue;
+        const at = new Date(ev.start.getTime() - EVENT_WARNING * 60000);
+        if (at <= new Date()) continue;
+        const n = new Notification();
+        n.identifier = `ironhud-ev-${ev.id}-${ev.start.getTime()}`;
+        n.title = "J.A.R.V.I.S";
+        n.body = `${ev.title} starts in ${EVENT_WARNING} minutes, ${NAME}.`;
+        n.openURL = URLScheme.forRunningScript();
+        n.setTriggerDate(at);
+        await n.schedule();
+        ids.push(n.identifier);
+      }
+      const pending = await Notification.allPending();
+      const stale = pending.map((n) => n.identifier).filter((id) => id && id.startsWith("ironhud-ev-") && !ids.includes(id));
+      if (stale.length) await Notification.removePending(stale);
+    }
+
+    if (d.b.pct <= 20 && !d.b.charging && Date.now() - (state.lowAt || 0) > 3 * 3600e3) {
+      const n = new Notification();
+      n.identifier = "ironhud-battery";
+      n.title = "J.A.R.V.I.S";
+      n.body = `Power at ${d.b.pct}%, ${NAME}. Recommend charging.`;
+      await n.schedule();
+      state.lowAt = Date.now();
+    }
+    writeCache("alerts.json", state);
+  } catch (e) {
+    // notifications not allowed; the widget still works
+  }
+}
+
 // ---- Run ----
-async function gather(family) {
-  const needLists = family === "large" || family === "extraLarge";
-  const [wx, events, reminders] = await Promise.all([
-    getWeather(),
-    family === "small" ? Promise.resolve(null) : getEvents(needLists ? 3 : 1),
-    needLists ? getReminders(3) : Promise.resolve([]),
-  ]);
+async function gather() {
+  const [wx, events, reminders] = await Promise.all([getWeather(), getEvents(5), getReminders(3)]);
   return { wx, events, reminders, b: battery(), cd: countdown() };
 }
 
-async function build(family) {
-  const d = await gather(family);
+function build(family, d) {
   switch (family) {
     case "small": return small(d);
     case "large": case "extraLarge": return large(d);
@@ -550,20 +631,26 @@ async function build(family) {
   }
 }
 
+const data = await gather();
+await scheduleAlerts(data);
+
 if (config.runsInWidget) {
-  Script.setWidget(await build(config.widgetFamily));
+  Script.setWidget(build(config.widgetFamily, data));
+} else if (config.runsWithSiri) {
+  // "Hey Siri, JARVIS": Siri reads the briefing out loud.
+  Speech.speak(briefing(data));
 } else {
-  // Opened in the Scriptable app: ask for permissions once and preview.
-  await getEvents(1);
-  await getReminders(1);
+  // Opened in Scriptable, or the widget was tapped: JARVIS speaks, then offers previews.
+  Speech.speak(briefing(data));
   const pick = new Alert();
-  pick.title = "Iron HUD";
-  pick.message = "Pick a size to preview.";
-  ["Small", "Medium", "Large"].forEach((s) => pick.addAction(s));
+  pick.title = "J.A.R.V.I.S";
+  pick.message = briefing(data);
+  ["Brief Me Again", "Preview Small", "Preview Medium", "Preview Large"].forEach((s) => pick.addAction(s));
   pick.addCancelAction("Done");
   const i = await pick.presentSheet();
-  if (i === 0) await (await build("small")).presentSmall();
-  if (i === 1) await (await build("medium")).presentMedium();
-  if (i === 2) await (await build("large")).presentLarge();
+  if (i === 0) Speech.speak(briefing(data));
+  if (i === 1) await build("small", data).presentSmall();
+  if (i === 2) await build("medium", data).presentMedium();
+  if (i === 3) await build("large", data).presentLarge();
 }
 Script.complete();
