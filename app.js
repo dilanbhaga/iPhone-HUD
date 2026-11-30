@@ -797,6 +797,32 @@
     const today = dayKey(ev.s) === dayKey(now);
     return ev.s <= now ? `You're in ${ev.title} until ${clock(ev.e)}.` : `Next up: ${ev.title}${today ? ` at ${clock(ev.s)}` : ` ${dayLabel(ev.s).toLowerCase()} at ${clock(ev.s)}`}.`;
   }
+  // A Shortcut can open the HUD with your calendar in the link:
+  //   ?bat=<0-100>&cal=<lines of "Title|Start|End|All day|Location">  (dates in ISO 8601)
+  function readShortcutLink() {
+    const params = new URLSearchParams(location.search || location.hash.replace(/^#/, ''));
+    if (!params.has('cal') && !params.has('bat')) return;
+    const yes = (v) => /^(yes|true|1)$/i.test(String(v || '').trim());
+    const events = [];
+    for (const line of String(params.get('cal') || '').split(/\r?\n/)) {
+      if (!line.trim()) continue;
+      const [title, start, end, allDay, ...loc] = line.split('|');
+      const s = new Date(String(start || '').trim()), e = new Date(String(end || '').trim());
+      if (isNaN(s)) continue;
+      events.push({ title: String(title || '').trim(), start: s.toISOString(), end: (isNaN(e) ? new Date(s.getTime() + 3600e3) : e).toISOString(), allDay: yes(allDay), location: loc.join('|').trim() });
+    }
+    events.sort((a, b) => new Date(a.start) - new Date(b.start));
+    const data = { at: Date.now(), reminders: [] };
+    if (params.has('cal')) data.events = events;
+    else data.events = agenda ? agenda.events : [];
+    const bat = parseFloat(params.get('bat'));
+    if (Number.isFinite(bat)) data.battery = { level: bat > 1 ? bat / 100 : bat, charging: yes(params.get('charging')) };
+    window.hudInject(data);
+    // Tidy the address so a reload doesn't bring back old data.
+    try { history.replaceState(null, '', location.pathname); } catch { /* fine */ }
+  }
+  readShortcutLink();
+  window.addEventListener('hashchange', readShortcutLink);
   renderAgenda();
   setInterval(renderAgenda, 60 * 1000);
 

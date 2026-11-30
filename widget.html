@@ -48,81 +48,71 @@
   <header class="top">
     <div class="brand"><span class="tag">J.A.R.V.I.S</span></div>
     <h1 class="greet">Set up your HUD</h1>
-    <p class="intro">Open the HUD through the free Scriptable app. That way it shows your calendar and reminders, and JARVIS talks with your iPhone's best voice.</p>
+    <p class="intro">Use the <b>Shortcuts</b> app to open the HUD, for example when you unplug your charger, and to send your calendar into it.</p>
   </header>
 
-  <section class="panel" id="calendar">
-    <div class="p-head"><span class="p-title">Set up (once)</span></div>
+  <section class="panel">
+    <div class="p-head"><span class="p-title">Open the HUD from your automation</span></div>
     <ol class="steps">
       <li>
         <div>
-          <h2>Get Scriptable</h2>
-          <p>It's free. It lets the HUD read your calendar and use your iPhone's voice.</p>
-          <a class="chip" href="https://apps.apple.com/app/scriptable/id1405459188">Open App Store</a>
+          <h2>Edit your automation</h2>
+          <p>Open <b>Shortcuts › Automation</b> and tap your <b>Charger › Is Disconnected</b> automation.</p>
         </div>
       </li>
       <li>
         <div>
-          <h2>Copy the HUD code</h2>
-          <button class="chip copy-btn" type="button" data-src="widgets/HUD.js">Copy HUD Code</button>
+          <h2>Add "Open URLs"</h2>
+          <p>Below your wallpaper action, tap <b>+</b> (or the search bar), search <b>Open URLs</b> and add it. Paste this link into it:</p>
+          <button class="chip copy-text" type="button" data-text="https://dilanbhaga.github.io/iPhone-HUD/">Copy HUD Link</button>
           <p class="copied" hidden>Copied</p>
-          <textarea class="code" readonly aria-label="HUD code" hidden></textarea>
         </div>
       </li>
       <li>
         <div>
-          <h2>Paste it into Scriptable</h2>
-          <p>In Scriptable, tap <b>+</b>, tap the empty page and choose <b>Paste</b>. Tap the name at the top, call it <b>HUD</b>, then tap <b>Done</b>.</p>
-        </div>
-      </li>
-      <li>
-        <div>
-          <h2>Open it once</h2>
-          <p>Tap <b>HUD</b> in Scriptable. Tap <b>Allow</b> for Calendar, Reminders and Location. The HUD powers up and JARVIS greets you.</p>
-        </div>
-      </li>
-      <li>
-        <div>
-          <h2>Give it a Home Screen icon</h2>
-          <p>Open <b>Shortcuts</b>, tap <b>+</b>, then <b>Add Action</b>. Search <b>Scriptable</b>, pick <b>Run Script</b>, choose <b>HUD</b>, and turn on <b>Run In App</b>. Name it <b>HUD</b>, tap the share button, then <b>Add to Home Screen</b>.</p>
+          <h2>Done</h2>
+          <p>Make sure <b>Run Immediately</b> is on. Next time you unplug, your wallpaper changes and the HUD opens.</p>
         </div>
       </li>
     </ol>
   </section>
 
-  <section class="panel">
-    <div class="p-head"><span class="p-title">Open it automatically</span></div>
-    <p class="intro">iPhone has no "when unlocked" trigger, but it can open the HUD when you stop your morning alarm or unplug your charger.</p>
+  <section class="panel" id="calendar">
+    <div class="p-head"><span class="p-title">Add your calendar (optional)</span></div>
+    <p class="intro">Add these actions <b>before</b> Open URLs, and the HUD shows your agenda and battery.</p>
     <ol class="steps">
       <li>
         <div>
-          <h2>New automation</h2>
-          <p>Open <b>Shortcuts</b>, tap <b>Automation</b> at the bottom, then <b>+</b>.</p>
+          <h2>Find Calendar Events</h2>
+          <p>Set <b>Start Date › is in the next › 7 days</b>, <b>Sort by Start Date</b> (Oldest First), <b>Limit</b> on, <b>15</b>.</p>
         </div>
       </li>
       <li>
         <div>
-          <h2>Pick when</h2>
-          <p>Choose <b>Alarm › Is Stopped</b> (your wake-up alarm), or <b>Charger › Is Disconnected</b>. Select <b>Run Immediately</b>, then tap <b>Next</b>.</p>
+          <h2>Repeat with Each</h2>
+          <p>Add <b>Repeat with Each</b> (it uses the calendar events). Inside it, add a <b>Text</b> action and build this line, using the blue <b>Repeat Item</b> variable:</p>
+          <p><b>Title</b> | <b>Start Date</b> | <b>End Date</b> | <b>Is All Day</b> | <b>Location</b></p>
+          <p>Tap each date and set <b>Date Format › ISO 8601</b>. Type the | marks between them.</p>
         </div>
       </li>
       <li>
         <div>
-          <h2>Open the HUD</h2>
-          <p>Tap <b>New Blank Automation</b>, then <b>Add Action</b>. Search <b>Scriptable</b>, pick <b>Run Script</b>, choose <b>HUD</b>, turn on <b>Run In App</b>, and tap <b>Done</b>.</p>
+          <h2>Combine and encode</h2>
+          <p>After <b>End Repeat</b>, add <b>Combine Text</b> (Repeat Results, with <b>New Lines</b>), then <b>URL Encode</b> (Combined Text). Add <b>Get Battery Level</b>.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h2>Change the link</h2>
+          <p>In <b>Open URLs</b>, put the link, then type <b>?bat=</b> and insert <b>Battery Level</b>, then type <b>&amp;cal=</b> and insert <b>URL Encoded Text</b>.</p>
         </div>
       </li>
     </ol>
-  </section>
-
-  <section class="panel">
-    <div class="p-head"><span class="p-title">Hey Siri, JARVIS</span></div>
-    <p class="intro">Rename the Home Screen shortcut you made above to <b>JARVIS</b>. Then say <b>"Hey Siri, JARVIS"</b> and your HUD opens and greets you.</p>
   </section>
 
   <section class="panel">
     <div class="p-head"><span class="p-title">JARVIS's voice</span></div>
-    <p class="intro">Go to <b>Settings › Accessibility › Spoken Content › Voices › English</b>, download <b>Jamie (Premium)</b> under United Kingdom, and tap it so it has a check mark. The HUD in Scriptable uses that voice.</p>
+    <p class="intro">In the HUD, scroll to <b>JARVIS voice</b> and pick the best one in the list. Safari only lets websites use some of your iPhone's voices, so downloaded voices like Jamie may not show up.</p>
   </section>
 
   <section class="panel">
@@ -134,35 +124,16 @@
     </div>
   </section>
 
-  <details class="panel optional">
-    <summary class="p-head"><span class="p-title">Optional: Home Screen widgets</span></summary>
-    <p class="intro">Not needed for the HUD. These are separate widgets for your Home Screen.</p>
-    <ol class="steps">
-      <li>
-        <div>
-          <h2>Copy the widget code</h2>
-          <button class="chip copy-btn" type="button" data-src="widgets/IronHUD.js">Copy Widget Code</button>
-          <p class="copied" hidden>Copied</p>
-          <textarea class="code" readonly aria-label="Widget code" hidden></textarea>
-        </div>
-      </li>
-      <li>
-        <div>
-          <h2>Paste it into Scriptable</h2>
-          <p>In Scriptable, tap <b>+</b>, paste, and name it <b>Iron HUD</b>. Run it once and allow what it asks.</p>
-        </div>
-      </li>
-      <li>
-        <div>
-          <h2>Add the widget</h2>
-          <p>Press and hold your Home Screen, tap <b>Edit › Add Widget › Scriptable</b>, then press and hold it, tap <b>Edit Widget</b> and set <b>Script</b> to <b>Iron HUD</b>.</p>
-        </div>
-      </li>
-    </ol>
-  </details>
 </main>
 <script>
 (() => {
+  document.querySelectorAll('.copy-text').forEach((btn) => {
+    const done = btn.parentElement.querySelector('.copied');
+    btn.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(btn.dataset.text); done.hidden = false; btn.textContent = 'Copy Again'; }
+      catch { btn.textContent = btn.dataset.text; }
+    });
+  });
   // Each copy button loads its script ahead of time, so copying happens right inside the tap.
   document.querySelectorAll('.copy-btn').forEach((btn) => {
     const wrap = btn.parentElement;
