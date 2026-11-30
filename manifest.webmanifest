@@ -1,10 +1,10 @@
 {
-  "name": "Dash HUD",
+  "name": "HUD",
   "short_name": "HUD",
-  "description": "Heads-up display for your car: GPS speed, heading and trip, mirrored for the windshield.",
+  "description": "Time, date, weather, timer and stopwatch at a glance.",
   "start_url": "./",
   "scope": "./",
-  "display": "fullscreen",
+  "display": "standalone",
   "orientation": "any",
   "background_color": "#000000",
   "theme_color": "#000000",

@@ -2,170 +2,17 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const el = {
-    hud: $('hud'), speed: $('speed'), speedWrap: $('speed-wrap'), unit: $('unit'),
-    limitBadge: $('limit-badge'), heading: $('heading'), tape: $('tape'),
-    status: $('status'), statusText: $('status-text'),
-    clock: $('clock'), trip: $('trip'), tripUnit: $('trip-unit'), max: $('max'),
-    dim: $('dim'), hint: $('hint'), panel: $('panel'), msg: $('msg'),
-    start: $('start'), done: $('done'), reset: $('reset'),
-    units: $('units'), colors: $('colors'), mirror: $('mirror'), flip: $('flip'),
-    bright: $('bright'), limDn: $('lim-dn'), limUp: $('lim-up'), limOut: $('lim-out'),
-    sound: $('sound'), demo: $('demo'),
-  };
-
-  // ---------- Constants ----------
-  const COLORS = { white: '#ffffff', green: '#30d158', blue: '#64d2ff', orange: '#ff9f0a' };
-  const UNITS = {
-    mph: { f: 2.2369363, label: 'MPH', perMeter: 1 / 1609.344, dist: 'mi' },
-    kmh: { f: 3.6, label: 'KM/H', perMeter: 1 / 1000, dist: 'km' },
-  };
-  const CARDINALS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-  const SETTINGS_KEY = 'dash-hud-settings';
-  const TRIP_KEY = 'dash-hud-trip';
-  const MIN_MOVING = 0.5;      // m/s; below this we show 0 (GPS jitter at standstill)
-  const MAX_PLAUSIBLE = 120;   // m/s (~430 km/h); faster readings are glitches
-  const STALE_MS = 5000;
-  const LOST_MS = 12000;
-
-  // ---------- Storage (all optional) ----------
-  const load = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
-  const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
-
-  const mphLocale = /^en-(US|GB|LR|MM)\b/i.test(navigator.language || '');
-  const settings = Object.assign(
-    { units: mphLocale ? 'mph' : 'kmh', color: 'white', mirror: false, flip: false, bright: 1, limit: 0, sound: true },
-    load(SETTINGS_KEY),
-  );
-  const trip = Object.assign({ dist: 0, max: 0 }, load(TRIP_KEY));
-  const saveSettings = () => store(SETTINGS_KEY, settings);
-  let tripSavedAt = 0;
-  const saveTrip = (force) => {
-    const now = Date.now();
-    if (force || now - tripSavedAt > 5000) { tripSavedAt = now; store(TRIP_KEY, trip); }
-  };
-
-  // ---------- Live state ----------
-  let running = false;       // GPS watch started
-  let demo = false;
-  let watchId = null;
-  let target = 0;            // m/s, latest reading
-  let shown = 0;             // m/s, smoothed for display
-  let lastFixAt = 0;         // performance.now() of last reading
-  let lastPos = null;        // {lat, lon, t}
-  let accuracy = null;
-  let gpsHeading = null, gpsHeadingAt = 0;
-  let compass = null, compassAt = 0;
-  let shownHeading = null;
-  let geoError = null;
-  let over = false;
-
-  // ---------- Helpers ----------
-  const norm = (d) => ((d % 360) + 360) % 360;
-  const angleDiff = (a, b) => ((b - a + 540) % 360) - 180;
-  const cardinal = (d) => CARDINALS[Math.round(norm(d) / 45) % 8];
-  const toRad = (d) => (d * Math.PI) / 180;
-  function haversine(lat1, lon1, lat2, lon2) {
-    const R = 6371008.8;
-    const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
-    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-    return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
-  }
-  const screenAngle = () =>
-    (screen.orientation && typeof screen.orientation.angle === 'number')
-      ? screen.orientation.angle
-      : (typeof window.orientation === 'number' ? window.orientation : 0);
   const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+  const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 
-  // ---------- Speed input ----------
-  function ingest(v, hdg) {
-    const now = performance.now();
-    target = v < MIN_MOVING ? 0 : v;
-    lastFixAt = now;
-    if (hdg != null) { gpsHeading = norm(hdg); gpsHeadingAt = now; }
-    if (target > trip.max) trip.max = target;
-    saveTrip(false);
-  }
+  const prefs = Object.assign(
+    { unit: /^en-(US|LR)\b|^my\b/i.test(navigator.language || '') ? 'F' : 'C', place: null, tab: 'timer' },
+    load('hud-prefs', {}),
+  );
+  const savePrefs = () => save('hud-prefs', prefs);
 
-  function onPosition(p) {
-    if (demo) return;
-    geoError = null;
-    const c = p.coords;
-    const t = p.timestamp || Date.now();
-    accuracy = c.accuracy;
-
-    let v = (typeof c.speed === 'number' && c.speed >= 0 && !Number.isNaN(c.speed)) ? c.speed : null;
-    let d = 0, dt = 0;
-    if (lastPos) {
-      d = haversine(lastPos.lat, lastPos.lon, c.latitude, c.longitude);
-      dt = (t - lastPos.t) / 1000;
-      if (v == null && dt > 0.3) v = d / dt; // derive speed when the browser doesn't report it
-    }
-    if (v != null && v > MAX_PLAUSIBLE) return; // glitch: keep previous fix
-
-    // Only count distance while actually moving with a decent fix, so parked jitter doesn't add up.
-    if (lastPos && v != null && v > 0.8 && c.accuracy <= 40 && dt < 30) trip.dist += d;
-    lastPos = { lat: c.latitude, lon: c.longitude, t };
-
-    const hdg = (typeof c.heading === 'number' && !Number.isNaN(c.heading) && (v || 0) > 1.5) ? c.heading : null;
-    ingest(v || 0, hdg);
-  }
-
-  function onGeoError(err) {
-    if (err.code === 1) {
-      geoError = 'Location is blocked. On iPhone: Settings › Privacy & Security › Location Services › Safari Websites › While Using. Then reload.';
-      running = false;
-      if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
-      showMsg(geoError);
-      el.panel.hidden = false;
-      el.start.textContent = 'Start GPS';
-      el.start.classList.remove('on');
-    } else if (err.code === 2) {
-      geoError = 'No GPS position yet. Make sure Location Services is on and you have a view of the sky.';
-    }
-    // code 3 (timeout): keep waiting, the watch continues.
-  }
-
-  // ---------- Compass ----------
-  function onOrientation(e) {
-    let h = null;
-    if (typeof e.webkitCompassHeading === 'number' && !Number.isNaN(e.webkitCompassHeading)) h = e.webkitCompassHeading;
-    else if (e.absolute && typeof e.alpha === 'number') h = 360 - e.alpha;
-    if (h == null) return;
-    compass = norm(h + screenAngle());
-    compassAt = performance.now();
-  }
-  let orientationOn = false;
-  function enableCompass() {
-    if (orientationOn) return;
-    const DOE = window.DeviceOrientationEvent;
-    if (!DOE) return;
-    const attach = () => {
-      orientationOn = true;
-      window.addEventListener('deviceorientationabsolute', onOrientation, true);
-      window.addEventListener('deviceorientation', onOrientation, true);
-    };
-    // iOS asks permission; must be called straight from the tap.
-    if (typeof DOE.requestPermission === 'function') {
-      DOE.requestPermission().then((s) => { if (s === 'granted') attach(); }).catch(() => {});
-    } else attach();
-  }
-
-  // ---------- Keep screen on ----------
-  let wakeLock = null;
-  async function keepAwake() {
-    try {
-      if ('wakeLock' in navigator && document.visibilityState === 'visible' && !wakeLock) {
-        wakeLock = await navigator.wakeLock.request('screen');
-        wakeLock.addEventListener('release', () => { wakeLock = null; });
-      }
-    } catch { /* not supported or refused */ }
-  }
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && (running || demo)) keepAwake();
-  });
-
-  // ---------- Alert beep ----------
+  // ---------- Sound (unlocked by the first tap; iOS needs that) ----------
   let audio = null;
   function unlockAudio() {
     try {
@@ -175,287 +22,391 @@
       if (audio.state === 'suspended') audio.resume();
     } catch { audio = null; }
   }
-  function beep() {
-    if (!audio || !settings.sound) return;
+  document.addEventListener('pointerdown', unlockAudio, { passive: true });
+  function chime() {
+    if (!audio) return;
     const t0 = audio.currentTime;
-    [0, 0.18].forEach((off) => {
+    [[880, 0], [1318.5, 0.16], [1760, 0.32]].forEach(([f, off]) => {
       const o = audio.createOscillator(), g = audio.createGain();
-      o.type = 'sine'; o.frequency.value = 1046;
+      o.type = 'sine'; o.frequency.value = f;
       g.gain.setValueAtTime(0.0001, t0 + off);
-      g.gain.exponentialRampToValueAtTime(0.35, t0 + off + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + off + 0.14);
+      g.gain.exponentialRampToValueAtTime(0.3, t0 + off + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + off + 0.35);
       o.connect(g).connect(audio.destination);
-      o.start(t0 + off); o.stop(t0 + off + 0.16);
+      o.start(t0 + off); o.stop(t0 + off + 0.4);
     });
   }
 
-  // ---------- Demo drive ----------
-  let demoTimer = null, demoT = 0;
-  function setDemo(on) {
-    demo = on;
-    clearInterval(demoTimer);
-    demoTimer = null;
-    if (!on) { target = 0; return; }
-    unlockAudio();
-    keepAwake();
-    let prev = performance.now();
-    demoTimer = setInterval(() => {
-      const now = performance.now();
-      const dt = (now - prev) / 1000; prev = now;
-      demoT += dt;
-      // A loose city/highway cycle: stops, accelerations, cruising.
-      const base = 17 + 11 * Math.sin(demoT / 9) + 4 * Math.sin(demoT / 2.7);
-      const v = Math.max(0, base);
-      const hdg = 70 + 55 * Math.sin(demoT / 14) + 10 * Math.sin(demoT / 3.1);
-      trip.dist += v * dt;
-      accuracy = 5;
-      ingest(v, hdg);
-    }, 250);
+  // ---------- Clock ----------
+  const timeFmt = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' });
+  const dateFmt = new Intl.DateTimeFormat([], { weekday: 'long', month: 'long', day: 'numeric' });
+  const uses12h = /h1[12]/.test(timeFmt.resolvedOptions().hourCycle || '') || /[AP]M/i.test(timeFmt.format(new Date(2020, 0, 1, 15)));
+  const bareTime = (d) => timeFmt.formatToParts(d).filter((p) => p.type !== 'dayPeriod').map((p) => p.value).join('').trim();
+  function tickClock() {
+    const now = new Date();
+    setText($('time'), bareTime(now));
+    setText($('date'), dateFmt.format(now));
   }
 
-  // ---------- Rendering ----------
-  const ctx = el.tape.getContext('2d');
-  let tapeW = 0, tapeH = 0, dpr = 1;
-  function sizeTape() {
-    dpr = Math.min(3, window.devicePixelRatio || 1);
-    const r = el.tape.getBoundingClientRect();
-    tapeW = r.width; tapeH = r.height;
-    el.tape.width = Math.round(tapeW * dpr);
-    el.tape.height = Math.round(tapeH * dpr);
-  }
-
-  function drawTape(h, color) {
-    if (!tapeW) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, tapeW, tapeH);
-    const span = tapeW < 500 ? 70 : 100;           // degrees visible
-    const ppd = tapeW / span;
-    const mid = tapeW / 2;
-    const hasHeading = h != null;
-    const hh = hasHeading ? h : 0;
-    const base = tapeH * 0.72;
-    const font = Math.max(10, Math.min(15, Math.round(tapeH * 0.3)));
-    ctx.font = `600 ${font}px -apple-system, "SF Pro Text", system-ui, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = color;
-    ctx.strokeStyle = color;
-    ctx.lineCap = 'round';
-
-    const start = Math.floor((hh - span / 2) / 5) * 5;
-    for (let d = start; d <= hh + span / 2 + 5; d += 5) {
-      const x = mid + (d - hh) * ppd;
-      const edge = 1 - Math.min(1, Math.abs(x - mid) / mid);
-      ctx.globalAlpha = (hasHeading ? 0.9 : 0.3) * Math.pow(edge, 0.7);
-      const nd = norm(d);
-      const major = nd % 45 === 0;
-      const mid15 = nd % 15 === 0;
-      const len = major ? tapeH * 0.3 : mid15 ? tapeH * 0.2 : tapeH * 0.11;
-      ctx.lineWidth = major ? 2 : 1;
-      ctx.beginPath();
-      ctx.moveTo(x, tapeH - 2);
-      ctx.lineTo(x, tapeH - 2 - len);
-      ctx.stroke();
-      if (major) ctx.fillText(CARDINALS[nd / 45], x, base - len * 0.55);
-      else if (mid15 && tapeW >= 360) {
-        ctx.save();
-        ctx.globalAlpha *= 0.65;
-        ctx.font = `600 ${Math.round(font * 0.72)}px -apple-system, "SF Pro Text", system-ui, sans-serif`;
-        ctx.fillText(String(nd), x, base - len * 0.55);
-        ctx.restore();
-      }
-    }
-    // Center caret
-    ctx.globalAlpha = 1;
-    ctx.beginPath();
-    ctx.moveTo(mid - 5, 0);
-    ctx.lineTo(mid + 5, 0);
-    ctx.lineTo(mid, 6);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  function applySettings() {
-    if (!COLORS[settings.color]) settings.color = 'white';
-    const color = COLORS[settings.color];
-    document.documentElement.style.setProperty('--hud', color);
-    const sx = settings.mirror ? -1 : 1;
-    el.hud.style.transform = `scale(${sx}, 1) rotate(${settings.flip ? 180 : 0}deg)`;
-    el.dim.style.opacity = String(1 - settings.bright);
-    const u = UNITS[settings.units];
-    setText(el.unit, u.label);
-    setText(el.tripUnit, u.dist);
-    el.limitBadge.hidden = !settings.limit;
-    setText(el.limitBadge, settings.limit ? `Alert ${settings.limit}` : '');
-    setText(el.limOut, settings.limit ? `${settings.limit} ${settings.units === 'mph' ? 'mph' : 'km/h'}` : 'Off');
-
-    for (const b of el.units.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === settings.units));
-    for (const b of el.colors.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === settings.color));
-    el.mirror.checked = settings.mirror;
-    el.flip.checked = settings.flip;
-    el.bright.value = String(settings.bright);
-    el.sound.checked = settings.sound;
-    el.demo.checked = demo;
-    lastDrawnSpeed = null;
-  }
-
-  let lastFrame = performance.now();
-  let lastDrawnSpeed = null;
-  let lastStatus = '';
-  function frame(now) {
-    const dt = Math.min(0.2, (now - lastFrame) / 1000);
-    lastFrame = now;
-    const u = UNITS[settings.units];
-    const age = now - lastFixAt;
-    const live = (running || demo) && lastFixAt > 0;
-    const stale = live && age > STALE_MS && !demo;
-    const lost = live && age > LOST_MS && !demo;
-
-    // Speed: ease toward the latest reading so digits don't jump.
-    const goal = lost ? 0 : target;
-    shown += (goal - shown) * (1 - Math.exp(-dt * 4));
-    if (Math.abs(goal - shown) < 0.02) shown = goal;
-    const disp = Math.round(shown * u.f);
-    const speedText = lost ? '--' : String(disp);
-    if (speedText !== lastDrawnSpeed) { el.speed.textContent = speedText; lastDrawnSpeed = speedText; }
-    el.speedWrap.classList.toggle('stale', stale);
-
-    // Over-speed alert (in display units)
-    const isOver = !!settings.limit && !lost && Math.round(target * u.f) > settings.limit;
-    if (isOver !== over) {
-      over = isOver;
-      el.speedWrap.classList.toggle('over', over);
-      if (over) beep();
-    }
-
-    // Heading: GPS course while moving, compass otherwise.
-    let h = null;
-    if (gpsHeading != null && now - gpsHeadingAt < 4000) h = gpsHeading;
-    else if (compass != null && now - compassAt < 3000) h = compass;
-    if (h == null) shownHeading = null;
-    else if (shownHeading == null) shownHeading = h;
-    else shownHeading = norm(shownHeading + angleDiff(shownHeading, h) * (1 - Math.exp(-dt * 5)));
-    drawTape(shownHeading, getComputedStyle(el.hud).color);
-    setText(el.heading, shownHeading == null ? '---' : `${cardinal(shownHeading)} ${String(Math.round(shownHeading) % 360).padStart(3, '0')}°`);
-
-    // Stats
-    setText(el.clock, new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
-    const dist = trip.dist * u.perMeter;
-    setText(el.trip, dist < 100 ? dist.toFixed(1) : String(Math.round(dist)));
-    setText(el.max, String(Math.round(trip.max * u.f)));
-
-    // Status
-    let state, text;
-    if (demo) { state = 'demo'; text = 'Demo'; }
-    else if (geoError && !running) { state = 'err'; text = 'No Location'; }
-    else if (!running) { state = 'off'; text = 'GPS Off'; }
-    else if (!lastFixAt) { state = 'wait'; text = 'Searching…'; }
-    else if (lost || stale) { state = 'lost'; text = 'GPS Lost'; }
-    else if (accuracy != null && accuracy > 30) { state = 'weak'; text = `Weak · ±${Math.round(accuracy)} m`; }
-    else { state = 'ok'; text = accuracy != null ? `GPS · ±${Math.round(accuracy)} m` : 'GPS'; }
-    const key = state + text;
-    if (key !== lastStatus) { lastStatus = key; el.status.dataset.state = state; el.statusText.textContent = text; }
-
-    requestAnimationFrame(frame);
-  }
-
-  // ---------- Controls ----------
-  function showMsg(text) { el.msg.hidden = !text; el.msg.textContent = text || ''; }
-  let hintShown = false;
-  function closePanel() {
-    el.panel.hidden = true;
-    if (!hintShown) {
-      hintShown = true;
-      el.hint.hidden = false;
-      setTimeout(() => { el.hint.hidden = true; }, 4200);
-    }
-  }
-  function openPanel() { el.panel.hidden = false; el.hint.hidden = true; }
-
-  function startGps() {
-    // Order matters on iOS: permission prompts must come straight from the tap.
-    enableCompass();
-    unlockAudio();
-    keepAwake();
-    if (!('geolocation' in navigator)) {
-      showMsg('This browser has no location access. Open the page in Safari.');
-      return false;
-    }
-    if (!window.isSecureContext) {
-      showMsg('Location only works over https. Open the GitHub Pages link, not a local file.');
-      return false;
-    }
-    if (watchId == null) {
-      watchId = navigator.geolocation.watchPosition(onPosition, onGeoError, {
-        enableHighAccuracy: true, maximumAge: 0, timeout: 15000,
-      });
-    }
-    running = true;
-    geoError = null;
-    showMsg('');
-    el.start.textContent = 'GPS On';
-    el.start.classList.add('on');
-    return true;
-  }
-
-  el.start.addEventListener('click', () => { if (startGps()) closePanel(); });
-  el.done.addEventListener('click', () => {
-    if (!running && !demo) startGps();
-    unlockAudio();
-    keepAwake();
-    closePanel();
-  });
-  el.reset.addEventListener('click', () => {
-    trip.dist = 0; trip.max = 0; lastPos = null; saveTrip(true);
-  });
-
-  el.units.addEventListener('click', (e) => {
-    const v = e.target.closest('button')?.dataset.v;
-    if (v && UNITS[v]) {
-      // Keep the alert at roughly the same real speed when switching units.
-      if (settings.limit && v !== settings.units) {
-        const ms = settings.limit / UNITS[settings.units].f;
-        settings.limit = Math.round((ms * UNITS[v].f) / 5) * 5;
-      }
-      settings.units = v; saveSettings(); applySettings();
-    }
-  });
-  el.colors.addEventListener('click', (e) => {
-    const v = e.target.closest('button')?.dataset.v;
-    if (v && COLORS[v]) { settings.color = v; saveSettings(); applySettings(); }
-  });
-  el.mirror.addEventListener('change', () => { settings.mirror = el.mirror.checked; saveSettings(); applySettings(); });
-  el.flip.addEventListener('change', () => { settings.flip = el.flip.checked; saveSettings(); applySettings(); });
-  el.bright.addEventListener('input', () => { settings.bright = Number(el.bright.value); saveSettings(); applySettings(); });
-  el.sound.addEventListener('change', () => { settings.sound = el.sound.checked; if (settings.sound) unlockAudio(); saveSettings(); });
-  el.demo.addEventListener('change', () => setDemo(el.demo.checked));
-  const stepLimit = (delta) => {
-    settings.limit = Math.max(0, Math.min(250, settings.limit + delta));
-    unlockAudio();
-    saveSettings(); applySettings();
+  // ---------- Weather (Open-Meteo, no key needed) ----------
+  const CONDITIONS = {
+    0: 'Clear', 1: 'Mostly Clear', 2: 'Partly Cloudy', 3: 'Cloudy', 45: 'Fog', 48: 'Fog',
+    51: 'Light Drizzle', 53: 'Drizzle', 55: 'Drizzle', 56: 'Freezing Drizzle', 57: 'Freezing Drizzle',
+    61: 'Light Rain', 63: 'Rain', 65: 'Heavy Rain', 66: 'Freezing Rain', 67: 'Freezing Rain',
+    71: 'Light Snow', 73: 'Snow', 75: 'Heavy Snow', 77: 'Snow', 80: 'Showers', 81: 'Showers', 82: 'Heavy Showers',
+    85: 'Snow Showers', 86: 'Snow Showers', 95: 'Thunderstorms', 96: 'Thunderstorms', 99: 'Thunderstorms',
   };
-  el.limDn.addEventListener('click', () => stepLimit(-5));
-  el.limUp.addEventListener('click', () => stepLimit(5));
+  function kind(code) {
+    if (code === 0) return 'clear';
+    if (code <= 2) return 'partly';
+    if (code === 3) return 'cloud';
+    if (code === 45 || code === 48) return 'fog';
+    if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return 'rain';
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
+    if (code >= 95) return 'storm';
+    return 'cloud';
+  }
+  const rays = [0, 45, 90, 135, 180, 225, 270, 315].map((a) => {
+    const r = (a * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
+    return `<line x1="${(16 + c * 9.5).toFixed(1)}" y1="${(16 + s * 9.5).toFixed(1)}" x2="${(16 + c * 12.5).toFixed(1)}" y2="${(16 + s * 12.5).toFixed(1)}"/>`;
+  }).join('');
+  const SUN = `<circle cx="16" cy="16" r="6" fill="#ffd60a"/><g stroke="#ffd60a" stroke-width="2.2" stroke-linecap="round">${rays}</g>`;
+  const MOON = '<path d="M19 4.5a11.5 11.5 0 1 0 8.5 16.4A9.5 9.5 0 0 1 19 4.5z" fill="#e5e5ea"/>';
+  const CLOUD = (fill = '#fff') => `<path d="M9.5 26h13.5a5.5 5.5 0 0 0 .4-11A7.5 7.5 0 0 0 8.7 16.6 4.7 4.7 0 0 0 9.5 26z" fill="${fill}"/>`;
+  function icon(k, day) {
+    const sky = day ? SUN : MOON;
+    const up = (s) => `<g transform="translate(0 -4)">${s}</g>`;
+    let body;
+    switch (k) {
+      case 'clear': body = sky; break;
+      case 'partly': body = `<g transform="translate(-3 -4) scale(.85)">${sky}</g><g transform="translate(2 1)">${CLOUD()}</g>`; break;
+      case 'cloud': body = CLOUD(); break;
+      case 'fog': body = '<g stroke="#e5e5ea" stroke-width="2.4" stroke-linecap="round"><line x1="5" y1="11" x2="27" y2="11"/><line x1="8" y1="17" x2="24" y2="17"/><line x1="5" y1="23" x2="27" y2="23"/></g>'; break;
+      case 'rain': body = up(CLOUD()) + '<g stroke="#64d2ff" stroke-width="2.2" stroke-linecap="round"><line x1="11" y1="25" x2="10" y2="29"/><line x1="16" y1="25" x2="15" y2="29"/><line x1="21" y1="25" x2="20" y2="29"/></g>'; break;
+      case 'snow': body = up(CLOUD()) + '<g fill="#fff"><circle cx="11" cy="27" r="1.6"/><circle cx="16" cy="29" r="1.6"/><circle cx="21" cy="27" r="1.6"/></g>'; break;
+      case 'storm': body = up(CLOUD()) + '<path d="M17 21l-4 6h3.5l-1.5 4 5-6.5h-3.5l1.5-3.5z" fill="#ffd60a"/>'; break;
+      default: body = CLOUD();
+    }
+    return `<svg viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
+  }
 
-  // Tap the HUD anywhere to bring settings back; tap the dark backdrop to dismiss.
-  el.hud.addEventListener('click', openPanel);
-  el.panel.addEventListener('click', (e) => { if (e.target === el.panel) closePanel(); });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') (el.panel.hidden ? openPanel : closePanel)();
+  const temp = (c) => Math.round(prefs.unit === 'F' ? c * 9 / 5 + 32 : c);
+  let wx = load('hud-weather', null);
+  let wxBusy = false;
+
+  function showWxMsg(text) { $('w-msg').hidden = !text; $('w-msg').textContent = text || ''; }
+
+  function renderWeather() {
+    if (!wx || !wx.data || !wx.data.current) return;
+    const { current: c, daily: d, hourly: h } = wx.data;
+    const k = kind(c.weather_code);
+    const day = c.is_day === 1;
+    const dull = k !== 'clear' && k !== 'partly';
+    $('weather').dataset.sky = dull ? (day ? 'gray' : 'graynight') : (day ? 'day' : 'night');
+    setText($('w-city'), wx.name || 'My Location');
+    setText($('w-temp'), `${temp(c.temperature_2m)}°`);
+    $('w-icon').innerHTML = icon(k, day);
+    setText($('w-cond'), CONDITIONS[c.weather_code] || 'Weather');
+    setText($('w-hl'), `H:${temp(d.temperature_2m_max[0])}°  L:${temp(d.temperature_2m_min[0])}°`);
+    setText($('w-updated'), `Updated ${bareTime(new Date(wx.at))}${uses12h ? (new Date(wx.at).getHours() < 12 ? ' AM' : ' PM') : ''}`);
+
+    const nowKey = c.time.slice(0, 13);
+    let i0 = h.time.findIndex((t) => t.slice(0, 13) >= nowKey);
+    if (i0 < 0) i0 = 0;
+    const row = $('w-hours');
+    row.textContent = '';
+    for (let i = i0; i < Math.min(h.time.length, i0 + 8); i++) {
+      const hr = Number(h.time[i].slice(11, 13));
+      const label = i === i0 ? 'Now' : uses12h ? `${hr % 12 || 12} ${hr < 12 ? 'AM' : 'PM'}` : String(hr).padStart(2, '0');
+      const cell = document.createElement('div');
+      cell.className = 'hour';
+      const a = document.createElement('span'); a.className = 'h'; a.textContent = label;
+      const ic = document.createElement('span'); ic.innerHTML = icon(kind(h.weather_code[i]), h.is_day[i] === 1);
+      const b = document.createElement('span'); b.className = 't'; b.textContent = `${temp(h.temperature_2m[i])}°`;
+      cell.append(a, ic, b);
+      row.append(cell);
+    }
+  }
+
+  function locate() {
+    return new Promise((resolve, reject) => {
+      if (!('geolocation' in navigator)) { reject({ code: 2 }); return; }
+      navigator.geolocation.getCurrentPosition(
+        (p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude }),
+        reject,
+        { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60 * 1000 },
+      );
+    });
+  }
+
+  async function placeName(lat, lon) {
+    try {
+      const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&localityLanguage=en`);
+      const j = await r.json();
+      return j.city || j.locality || j.principalSubdivision || 'My Location';
+    } catch { return 'My Location'; }
+  }
+
+  async function fetchForecast(lat, lon) {
+    const q = new URLSearchParams({
+      latitude: lat.toFixed(3), longitude: lon.toFixed(3),
+      current: 'temperature_2m,weather_code,is_day',
+      hourly: 'temperature_2m,weather_code,is_day',
+      daily: 'temperature_2m_max,temperature_2m_min',
+      timezone: 'auto', forecast_days: '2',
+    });
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`);
+    if (!r.ok) throw new Error(`Weather service answered ${r.status}`);
+    return r.json();
+  }
+
+  async function refreshWeather() {
+    if (wxBusy) return;
+    wxBusy = true;
+    try {
+      let lat, lon, name;
+      if (prefs.place) ({ lat, lon, name } = prefs.place);
+      else {
+        ({ lat, lon } = await locate());
+        const near = wx && wx.gps && Math.abs(wx.lat - lat) < 0.05 && Math.abs(wx.lon - lon) < 0.05;
+        name = near && wx.name ? wx.name : await placeName(lat, lon);
+      }
+      const data = await fetchForecast(lat, lon);
+      wx = { data, name, lat, lon, at: Date.now(), gps: !prefs.place };
+      save('hud-weather', wx);
+      showWxMsg('');
+      renderWeather();
+    } catch (e) {
+      if (e && e.code === 1) {
+        showWxMsg('Location is turned off for this app. Tap the place name to search for a city.');
+        if (!wx) setText($('w-cond'), 'No location');
+      } else if (!wx) {
+        showWxMsg("Couldn't load the weather. Check your connection and try again.");
+        setText($('w-cond'), 'Unavailable');
+      }
+    } finally {
+      wxBusy = false;
+    }
+  }
+
+  // City search
+  const form = $('w-form');
+  $('w-place').addEventListener('click', () => {
+    form.hidden = !form.hidden;
+    if (!form.hidden) { $('w-input').value = ''; $('w-input').focus(); }
+  });
+  $('w-cancel').addEventListener('click', () => { form.hidden = true; });
+  $('w-use-loc').addEventListener('click', () => {
+    prefs.place = null; savePrefs(); form.hidden = true; refreshWeather();
+  });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const q = $('w-input').value.trim();
+    if (!q) return;
+    try {
+      const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=${encodeURIComponent(q)}`);
+      const j = await r.json();
+      const hit = j.results && j.results[0];
+      if (!hit) { showWxMsg(`No place called "${q}". Try another spelling.`); return; }
+      prefs.place = { name: hit.name, lat: hit.latitude, lon: hit.longitude };
+      savePrefs();
+      form.hidden = true;
+      showWxMsg('');
+      await refreshWeather();
+    } catch {
+      showWxMsg("Couldn't search right now. Check your connection.");
+    }
+  });
+  $('w-temp').addEventListener('click', () => {
+    prefs.unit = prefs.unit === 'F' ? 'C' : 'F';
+    savePrefs();
+    renderWeather();
   });
 
-  window.addEventListener('resize', sizeTape);
-  window.addEventListener('orientationchange', () => setTimeout(sizeTape, 250));
-  window.addEventListener('pagehide', () => saveTrip(true));
+  // ---------- Timer ----------
+  const timer = Object.assign({ dur: 300, endAt: 0, left: 0, state: 'idle' }, load('hud-timer', {}));
+  const saveTimer = () => save('hud-timer', timer);
+  const RING = 2 * Math.PI * 54;
+  $('ring').style.strokeDasharray = String(RING);
 
-  // Offline support once installed to the Home Screen.
-  if ('serviceWorker' in navigator && window.isSecureContext && location.protocol === 'https:') {
+  const fmtClock = (secs) => {
+    const s = Math.max(0, Math.ceil(secs));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`;
+  };
+  const remaining = () => timer.state === 'run' ? (timer.endAt - Date.now()) / 1000 : timer.state === 'pause' ? timer.left : timer.dur;
+
+  function renderTimer() {
+    const rem = remaining();
+    if (timer.state === 'run' && rem <= 0) { finishTimer(); return; }
+    setText($('t-left'), fmtClock(rem));
+    const frac = timer.state === 'idle' ? 1 : Math.max(0, rem / timer.dur);
+    $('ring').style.strokeDashoffset = String(RING * (1 - frac));
+    const ends = timer.state === 'run'
+      ? `Ends ${bareTime(new Date(timer.endAt))}${uses12h ? (new Date(timer.endAt).getHours() < 12 ? ' AM' : ' PM') : ''}`
+      : timer.state === 'pause' ? 'Paused' : ' ';
+    setText($('t-ends'), ends);
+  }
+  function renderTimerControls() {
+    const start = $('t-start');
+    const [label, cls] = timer.state === 'run' ? ['Pause', 'orange'] : timer.state === 'pause' ? ['Resume', 'green'] : ['Start', 'green'];
+    start.textContent = label;
+    start.className = `round ${cls}`;
+    $('t-cancel').disabled = timer.state === 'idle';
+    for (const b of $('presets').querySelectorAll('button')) {
+      b.disabled = timer.state !== 'idle';
+      b.setAttribute('aria-pressed', String(Number(b.dataset.s) === timer.dur));
+    }
+    renderTimer();
+  }
+  function finishTimer() {
+    timer.state = 'idle'; saveTimer();
+    renderTimerControls();
+    ringAlarm();
+  }
+
+  $('presets').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || timer.state !== 'idle') return;
+    timer.dur = Number(b.dataset.s); saveTimer(); renderTimerControls();
+  });
+  $('t-start').addEventListener('click', () => {
+    unlockAudio();
+    if (timer.state === 'run') { timer.left = remaining(); timer.state = 'pause'; }
+    else if (timer.state === 'pause') { timer.endAt = Date.now() + timer.left * 1000; timer.state = 'run'; }
+    else { timer.endAt = Date.now() + timer.dur * 1000; timer.state = 'run'; }
+    saveTimer(); renderTimerControls();
+  });
+  $('t-cancel').addEventListener('click', () => { timer.state = 'idle'; saveTimer(); renderTimerControls(); });
+
+  let alarmTimer = null;
+  function ringAlarm() {
+    $('alarm').hidden = false;
+    let n = 0;
+    chime();
+    clearInterval(alarmTimer);
+    alarmTimer = setInterval(() => { if (++n > 30) stopAlarm(); else chime(); }, 1500);
+    $('alarm-stop').focus();
+  }
+  function stopAlarm() { clearInterval(alarmTimer); alarmTimer = null; $('alarm').hidden = true; }
+  $('alarm-stop').addEventListener('click', stopAlarm);
+
+  // ---------- Stopwatch ----------
+  const sw = Object.assign({ run: false, startAt: 0, base: 0, laps: [] }, load('hud-sw', {}));
+  const saveSw = () => save('hud-sw', sw);
+  const elapsed = () => sw.base + (sw.run ? Date.now() - sw.startAt : 0);
+  const fmtSw = (ms) => {
+    const cs = Math.floor(ms / 10) % 100, s = Math.floor(ms / 1000) % 60, m = Math.floor(ms / 60000) % 60, h = Math.floor(ms / 3600000);
+    const core = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+    return h ? `${h}:${core}` : core;
+  };
+
+  function renderSwTime() {
+    const ms = elapsed();
+    setText($('sw-time'), fmtSw(ms));
+    const live = $('laps').querySelector('li.live span:last-child');
+    if (live) setText(live, fmtSw(ms - sw.laps.reduce((a, b) => a + b, 0)));
+  }
+  function renderSw() {
+    const start = $('sw-start'), lap = $('sw-lap');
+    start.textContent = sw.run ? 'Stop' : 'Start';
+    start.className = `round ${sw.run ? 'red' : 'green'}`;
+    lap.textContent = !sw.run && elapsed() > 0 ? 'Reset' : 'Lap';
+    lap.disabled = !sw.run && elapsed() === 0;
+
+    const list = $('laps');
+    list.textContent = '';
+    const total = sw.laps.reduce((a, b) => a + b, 0);
+    const rows = [];
+    if (sw.run || elapsed() > total) rows.push({ n: sw.laps.length + 1, ms: elapsed() - total, live: true });
+    for (let i = sw.laps.length - 1; i >= 0; i--) rows.push({ n: i + 1, ms: sw.laps[i] });
+    const best = sw.laps.length >= 2 ? Math.min(...sw.laps) : null;
+    const worst = sw.laps.length >= 2 ? Math.max(...sw.laps) : null;
+    for (const r of rows) {
+      const li = document.createElement('li');
+      if (r.live) li.className = 'live';
+      else if (r.ms === best) li.className = 'best';
+      else if (r.ms === worst) li.className = 'worst';
+      const a = document.createElement('span'); a.textContent = `Lap ${r.n}`;
+      const b = document.createElement('span'); b.textContent = fmtSw(r.ms);
+      li.append(a, b);
+      list.append(li);
+    }
+    renderSwTime();
+  }
+  $('sw-start').addEventListener('click', () => {
+    if (sw.run) { sw.base = elapsed(); sw.run = false; }
+    else { sw.startAt = Date.now(); sw.run = true; swLoop(); }
+    saveSw(); renderSw();
+  });
+  $('sw-lap').addEventListener('click', () => {
+    if (sw.run) sw.laps.push(elapsed() - sw.laps.reduce((a, b) => a + b, 0));
+    else { sw.base = 0; sw.laps = []; }
+    saveSw(); renderSw();
+  });
+  let swRaf = 0;
+  function swLoop() {
+    cancelAnimationFrame(swRaf);
+    const step = () => {
+      if (!sw.run || $('sw-pane').hidden) { swRaf = 0; return; }
+      renderSwTime();
+      swRaf = requestAnimationFrame(step);
+    };
+    swRaf = requestAnimationFrame(step);
+  }
+
+  // ---------- Tabs ----------
+  function showTab(name) {
+    prefs.tab = name; savePrefs();
+    const isTimer = name === 'timer';
+    $('tab-timer').setAttribute('aria-selected', String(isTimer));
+    $('tab-sw').setAttribute('aria-selected', String(!isTimer));
+    $('timer-pane').hidden = !isTimer;
+    $('sw-pane').hidden = isTimer;
+    if (!isTimer) { renderSw(); if (sw.run) swLoop(); }
+  }
+  $('tab-timer').addEventListener('click', () => showTab('timer'));
+  $('tab-sw').addEventListener('click', () => showTab('sw'));
+
+  // ---------- Keep screen on ----------
+  const awakeBtn = $('awake');
+  let wakeLock = null, wantAwake = false;
+  async function lockScreen() {
+    try {
+      if (!wakeLock && document.visibilityState === 'visible') {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      }
+    } catch { wantAwake = false; }
+    awakeBtn.setAttribute('aria-pressed', String(wantAwake));
+    awakeBtn.textContent = wantAwake ? 'Screen Stays On' : 'Keep Screen On';
+  }
+  if ('wakeLock' in navigator) {
+    awakeBtn.hidden = false;
+    awakeBtn.addEventListener('click', () => {
+      wantAwake = !wantAwake;
+      if (wantAwake) lockScreen();
+      else { if (wakeLock) wakeLock.release(); wakeLock = null; lockScreen(); }
+    });
+  }
+
+  // ---------- Run ----------
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (wantAwake) lockScreen();
+    if (!wx || Date.now() - wx.at > 10 * 60 * 1000) refreshWeather();
+    if (sw.run) swLoop();
+  });
+
+  tickClock();
+  renderWeather();
+  renderTimerControls();
+  showTab(prefs.tab === 'sw' ? 'sw' : 'timer');
+  refreshWeather();
+  setInterval(() => { tickClock(); if (timer.state !== 'idle') renderTimer(); }, 250);
+  setInterval(() => { if (document.visibilityState === 'visible') refreshWeather(); }, 15 * 60 * 1000);
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
-
-  // Optional: open with #demo to start the simulated drive straight away.
-  sizeTape();
-  applySettings();
-  if (location.hash === '#demo') { setDemo(true); applySettings(); closePanel(); }
-  requestAnimationFrame(frame);
 })();

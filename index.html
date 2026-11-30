@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Dash HUD</title>
-<meta name="description" content="A heads-up display for your iPhone: GPS speed, heading and trip info, mirrored for windshield reflection.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HUD</title>
+<meta name="description" content="A clean at-a-glance screen for your iPhone: time, date, weather, timer and stopwatch.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,121 +16,94 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<main class="app">
 
-<!-- Everything inside #hud is mirrored/flipped together so it reads correctly in the windshield. -->
-<main id="hud">
-  <div class="top">
-    <div class="tape-wrap">
-      <canvas id="tape" aria-hidden="true"></canvas>
-      <div id="heading" class="heading">---</div>
+  <section class="clock" aria-label="Time and date">
+    <p id="date" class="date">&nbsp;</p>
+    <p id="time" class="time">--:--</p>
+  </section>
+
+  <section id="weather" class="card weather" data-sky="night" aria-label="Weather">
+    <div class="w-head">
+      <button id="w-place" class="w-place" type="button" aria-label="Change location">
+        <span id="w-city">My Location</span>
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 5.5 10 2 6.5 9.5 5.6 6.4z" fill="currentColor"/></svg>
+      </button>
+      <span id="w-updated" class="w-updated"></span>
     </div>
-    <div id="status" class="status" data-state="off"><i></i><span id="status-text">GPS off</span></div>
-  </div>
-
-  <div id="speed-wrap" class="speed-wrap">
-    <div id="speed" class="speed">0</div>
-    <div class="unit-row">
-      <span id="unit" class="unit">MPH</span>
-      <span id="limit-badge" class="limit-badge" hidden></span>
+    <div class="w-main">
+      <button id="w-temp" class="w-temp" type="button" aria-label="Switch between Celsius and Fahrenheit">--°</button>
+      <div class="w-side">
+        <span id="w-icon" class="w-icon" aria-hidden="true"></span>
+        <span id="w-cond" class="w-cond">Finding weather…</span>
+        <span id="w-hl" class="w-hl"></span>
+      </div>
     </div>
-  </div>
+    <div id="w-hours" class="w-hours"></div>
+    <form id="w-form" class="w-form" hidden>
+      <input id="w-input" type="search" placeholder="Search for a city" autocomplete="off" enterkeyhint="search" aria-label="City">
+      <div class="w-form-row">
+        <button id="w-use-loc" type="button" class="w-chip">Use My Location</button>
+        <button id="w-cancel" type="button" class="w-chip">Cancel</button>
+      </div>
+    </form>
+    <p id="w-msg" class="w-msg" hidden></p>
+  </section>
 
-  <div class="stats">
-    <div class="stat"><span class="k">Time</span><span id="clock" class="v">--:--</span></div>
-    <div class="stat"><span class="k">Trip</span><span class="v"><span id="trip">0.0</span><small id="trip-unit">mi</small></span></div>
-    <div class="stat"><span class="k">Max</span><span id="max" class="v">0</span></div>
-  </div>
+  <section class="card tools" aria-label="Timer and stopwatch">
+    <div class="seg" role="tablist" aria-label="Clock tools">
+      <button id="tab-timer" type="button" role="tab" aria-selected="true" aria-controls="timer-pane">Timer</button>
+      <button id="tab-sw" type="button" role="tab" aria-selected="false" aria-controls="sw-pane">Stopwatch</button>
+    </div>
+
+    <div id="timer-pane" class="pane" role="tabpanel" aria-labelledby="tab-timer">
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="track" cx="60" cy="60" r="54"/>
+          <circle id="ring" class="prog" cx="60" cy="60" r="54"/>
+        </svg>
+        <div class="ring-label">
+          <span id="t-left" class="t-left">5:00</span>
+          <span id="t-ends" class="t-ends">&nbsp;</span>
+        </div>
+      </div>
+      <div id="presets" class="presets" role="group" aria-label="Timer length">
+        <button type="button" data-s="60">1 min</button>
+        <button type="button" data-s="180">3 min</button>
+        <button type="button" data-s="300">5 min</button>
+        <button type="button" data-s="600">10 min</button>
+        <button type="button" data-s="900">15 min</button>
+        <button type="button" data-s="1800">30 min</button>
+        <button type="button" data-s="3600">1 hr</button>
+      </div>
+      <div class="controls">
+        <button id="t-cancel" type="button" class="round gray" disabled>Cancel</button>
+        <button id="t-start" type="button" class="round green">Start</button>
+      </div>
+    </div>
+
+    <div id="sw-pane" class="pane" role="tabpanel" aria-labelledby="tab-sw" hidden>
+      <p id="sw-time" class="sw-time">00:00.00</p>
+      <div class="controls">
+        <button id="sw-lap" type="button" class="round gray" disabled>Lap</button>
+        <button id="sw-start" type="button" class="round green">Start</button>
+      </div>
+      <ol id="laps" class="laps"></ol>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <button id="awake" type="button" class="pill" aria-pressed="false" hidden>Keep Screen On</button>
+  </footer>
 </main>
 
-<div id="dim" class="dim"></div>
-<div id="hint" class="hint" hidden>Tap anywhere for settings</div>
-
-<section id="panel" class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title">
-  <div class="card">
-    <div class="nav">
-      <h1 id="panel-title">Settings</h1>
-      <button id="done" class="link" type="button">Done</button>
-    </div>
-
-    <div class="intro">
-      <img src="icons/icon-180.png" alt="">
-      <h2>Dash HUD</h2>
-      <p>Lay your iPhone flat on the dashboard and turn on Mirror. Your speed appears in the windshield.</p>
-    </div>
-
-    <button id="start" class="btn" type="button">Start GPS</button>
-    <p id="msg" class="msg" hidden></p>
-
-    <h3 class="group-title">Display</h3>
-    <div class="group">
-      <div class="row">
-        <span>Units</span>
-        <div class="seg" id="units" role="group" aria-label="Units">
-          <button type="button" data-v="mph">mph</button>
-          <button type="button" data-v="kmh">km/h</button>
-        </div>
-      </div>
-      <div class="row">
-        <span>Color</span>
-        <div class="swatches" id="colors" role="group" aria-label="Display color">
-          <button type="button" data-v="white" aria-label="White"></button>
-          <button type="button" data-v="green" aria-label="Green"></button>
-          <button type="button" data-v="blue" aria-label="Blue"></button>
-          <button type="button" data-v="orange" aria-label="Orange"></button>
-        </div>
-      </div>
-      <label class="row" for="bright">
-        <span>Brightness</span>
-        <input type="range" id="bright" min="0.15" max="1" step="0.05">
-      </label>
-    </div>
-
-    <h3 class="group-title">Windshield</h3>
-    <div class="group">
-      <label class="row" for="mirror">
-        <span>Mirror</span>
-        <input type="checkbox" id="mirror" class="switch">
-      </label>
-      <label class="row" for="flip">
-        <span>Rotate 180°</span>
-        <input type="checkbox" id="flip" class="switch">
-      </label>
-    </div>
-    <p class="group-foot">If the reflection reads upside down, turn on Rotate 180°.</p>
-
-    <h3 class="group-title">Speed Alert</h3>
-    <div class="group">
-      <div class="row">
-        <span>Alert Above</span>
-        <div class="stepper">
-          <output id="lim-out">Off</output>
-          <div class="pair">
-            <button type="button" id="lim-dn" aria-label="Lower alert speed">−</button>
-            <button type="button" id="lim-up" aria-label="Raise alert speed">+</button>
-          </div>
-        </div>
-      </div>
-      <label class="row" for="sound">
-        <span>Sound</span>
-        <input type="checkbox" id="sound" class="switch">
-      </label>
-    </div>
-
-    <h3 class="group-title">Trip</h3>
-    <div class="group">
-      <label class="row" for="demo">
-        <span>Demo Drive</span>
-        <input type="checkbox" id="demo" class="switch">
-      </label>
-      <div class="row danger">
-        <button id="reset" class="link" type="button">Reset Trip</button>
-      </div>
-    </div>
-    <p class="group-foot">Demo Drive simulates a drive so you can try the display while parked.</p>
-
-    <p class="fine">Keep your eyes on the road. If the screen dims while driving, set Auto-Lock to Never.</p>
+<div id="alarm" class="alarm" role="alertdialog" aria-labelledby="alarm-title" hidden>
+  <div class="alarm-card">
+    <p class="alarm-kicker">Timer</p>
+    <p id="alarm-title" class="alarm-title">Time's up</p>
+    <button id="alarm-stop" type="button" class="alarm-stop">Stop</button>
   </div>
-</section>
+</div>
 
 <script src="app.js"></script>
 </body>

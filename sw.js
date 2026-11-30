@@ -1,5 +1,5 @@
 // Network first so updates arrive; cached copy when offline (e.g. no signal on the road).
-const CACHE = 'dash-hud-v2';
+const CACHE = 'hud-v3';
 const ASSETS = [
   './',
   'index.html',

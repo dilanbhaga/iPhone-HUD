@@ -1,52 +1,40 @@
-# Dash HUD
+# HUD
 
-A heads-up display for your iPhone. Lay the phone flat on the dashboard and its screen reflects in the windshield, showing:
+A clean, Apple-style screen for your iPhone that shows what you need at a glance:
 
-- **Speed** from GPS, in mph or km/h, eased so the digits don't jump
-- **Heading**: a compass tape plus a cardinal and degree readout (GPS course while moving, the phone's compass when stopped)
-- **Time, trip distance and max speed**, kept across launches
-- **Speed alert**: the speed turns red and an optional beep plays above a limit you set
-- **Mirror** and **Rotate 180°** so the reflection reads the right way round
-- **Brightness** control for night driving, plus four readout colors
-- **Demo Drive** to try it while parked
-
-It's a web app (HTML, CSS and JavaScript, no build step). Once added to the Home Screen it opens full screen and works offline.
-
-## Get it on your iPhone
-
-Location access needs **https**, so the app has to be hosted. GitHub Pages is the simplest option:
-
-1. On GitHub, open the repository's **Settings › Pages**.
-2. Under **Build and deployment**, choose **Deploy from a branch**, pick this branch and the `/ (root)` folder, then **Save**.
-   (On a free GitHub plan, Pages needs the repository to be public.)
-3. After a minute, open the URL GitHub shows (`https://<user>.github.io/<repo>/`) in **Safari** on your iPhone.
-4. Tap **Share › Add to Home Screen**, then launch **HUD** from your Home Screen.
-
-## Use it
-
-1. Tap **Start GPS** and allow Location (and Motion & Orientation if asked).
-2. Turn on **Mirror**, lay the phone flat on the dashboard below the windshield and tap **Done**.
-3. If the reflection reads upside down, turn on **Rotate 180°**.
-4. Tap anywhere on the display to bring Settings back.
+- **Time and date**, big and easy to read
+- **Weather** for where you are: temperature, conditions, today's high and low, and the next few hours. The card's color follows the sky (blue by day, navy at night, grey when it's cloudy).
+- **Timer** with one-tap lengths (1 min to 1 hour) and a chime when it's done
+- **Stopwatch** with laps. The fastest lap shows in green and the slowest in red.
+- **Keep Screen On**, so it can sit on your desk or nightstand
 
 Tips:
-- It works best at night or in low light. In daylight a windshield reflection is faint, so use the phone as a normal dash display.
-- Set **Settings › Display & Brightness › Auto-Lock** to **Never** while driving. The app also asks the screen to stay awake.
-- The app has to stay on screen to keep reading GPS. iOS pauses web apps in the background.
-- GPS speed lags real speed by about a second. Your car's speedometer is the reference.
+- Tap the temperature to switch between °F and °C.
+- Tap the place name to look up another city, or to go back to your current location.
+- Turn the phone sideways for a two-column layout.
+
+## Put it on your iPhone
+
+The app is a web page, so it needs to be online first (location only works on a secure https page):
+
+1. On GitHub, open this repository's **Settings › Pages**.
+2. Choose **Deploy from a branch**, pick this branch and the `/ (root)` folder, then **Save**.
+   (On a free GitHub plan the repository has to be public.)
+3. After about a minute, open the link GitHub shows (`https://<user>.github.io/<repo>/`) in **Safari** on your iPhone.
+4. Tap **Share › Add to Home Screen**. Open **HUD** from your Home Screen and allow Location when asked.
+
+## Good to know
+
+- Weather comes from [Open-Meteo](https://open-meteo.com) (free, no account), and the place name comes from BigDataCloud. Your rough location is sent to them to get the forecast.
+- iPhone pauses web apps in the background. The timer still knows when it ends, but the chime only plays while the app is on screen.
+- iPhone doesn't let apps read your notifications, and web apps can't see your calendar, so neither is shown here.
 
 ## Files
 
-| File | Purpose |
+| File | What it does |
 | --- | --- |
-| `index.html` | Display and settings markup |
-| `style.css` | Layout and styling |
-| `app.js` | GPS, compass, smoothing, alerts, settings |
-| `sw.js` | Offline caching |
-| `manifest.webmanifest`, `icons/` | Home Screen app metadata |
-
-Add `#demo` to the URL to open straight into the simulated drive.
-
----
-
-Keep your eyes on the road. The display is a convenience, not a replacement for the car's instruments.
+| `index.html` | Page layout |
+| `style.css` | Look and feel |
+| `app.js` | Clock, weather, timer, stopwatch |
+| `sw.js` | Works offline after the first visit |
+| `manifest.webmanifest`, `icons/` | Home Screen icon and name |
