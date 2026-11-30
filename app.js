@@ -576,7 +576,7 @@
   // Hold the bottom-right button, slide to an app, let go to open it. A quick tap opens it too.
   const fan = $('fan'), core = $('fan-core'), fanItems = [...fan.querySelectorAll('.fan-item')];
   const fanLabel = $('fan-label');
-  const FAN_R = 118;
+  const FAN_R = 128;
   fanItems.forEach((el, i) => {
     const t = fanItems.length === 1 ? 0.5 : i / (fanItems.length - 1);
     const a = (180 + 90 * t) * Math.PI / 180; // from left (180°) to straight up (270°)

@@ -18,6 +18,7 @@ const APPS = [
   { name: "WhatsApp", url: "whatsapp://", symbol: "phone.bubble.fill" },
   { name: "Instagram", url: "instagram://", symbol: "camera.fill" },
   { name: "Snapchat", url: "snapchat://", symbol: "camera.viewfinder" },
+  { name: "Calendar", url: "calshow://", symbol: "calendar" },
 ];
 // Countdown: long-press the widget › Edit Widget › Parameter, and type
 //   Trip, 2026-12-24
@@ -355,9 +356,12 @@ function appButtons(parent, compact) {
     b.borderColor = C.goldDim;
     b.backgroundColor = new Color("#5ee7ff", 0.08);
     b.setPadding(compact ? 5 : 6, compact ? 8 : 8, compact ? 5 : 6, compact ? 8 : 8);
+    // Names only fit when there are 3 or fewer apps; otherwise show icons.
+    const showName = !compact && APPS.length <= 3;
     if (!compact) b.addSpacer();
-    addSymbol(b, app.symbol, compact ? 12 : 12, C.gold);
-    if (!compact) { addText(b, app.name.toUpperCase(), F.demi(10), C.goldLight, { scale: 0.75 }); b.addSpacer(); }
+    addSymbol(b, app.symbol, compact ? 12 : showName ? 12 : 15, C.gold);
+    if (showName) addText(b, app.name.toUpperCase(), F.demi(10), C.goldLight, { scale: 0.75 });
+    if (!compact) b.addSpacer();
   });
   return r;
 }
@@ -502,6 +506,7 @@ function countdownChip(parent, d) {
 }
 function agendaColumn(parent, d, max, size) {
   const c = col(parent, 4);
+  c.url = "calshow://"; // tap the agenda to open Calendar
   sectionLabel(c, "AGENDA");
   const items = d.events ? d.events.slice(0, max) : null;
   listBlock(c, items, "Nothing scheduled.", "Allow Calendar in Scriptable.", (p, ev) => eventRow(p, ev, size));
@@ -510,6 +515,7 @@ function agendaColumn(parent, d, max, size) {
 }
 function tasksColumn(parent, d, max, size) {
   const c = col(parent, 4);
+  c.url = "x-apple-reminderkit://"; // tap tasks to open Reminders
   sectionLabel(c, "TASKS");
   const items = d.reminders ? d.reminders.slice(0, max) : null;
   listBlock(c, items, "All clear.", "Allow Reminders in Scriptable.", (p, t) => taskRow(p, t, size));
