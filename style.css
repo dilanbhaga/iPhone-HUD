@@ -52,7 +52,7 @@ button { font: inherit; color: inherit; }
   padding-bottom: max(18px, env(safe-area-inset-bottom));
   padding-left: max(16px, env(safe-area-inset-left));
   padding-right: max(16px, env(safe-area-inset-right));
-  grid-template-areas: "top" "reactor" "weather" "tools" "foot";
+  grid-template-areas: "top" "reactor" "weather" "tools" "voice" "foot";
 }
 .top { grid-area: top; }
 .reactor { grid-area: reactor; }
@@ -64,7 +64,7 @@ button { font: inherit; color: inherit; }
   .app {
     max-width: 1100px;
     grid-template-columns: 1fr 1.1fr 1fr;
-    grid-template-areas: "top top top" "weather reactor tools" "foot foot foot";
+    grid-template-areas: "top top top" "weather reactor tools" "voice voice voice" "foot foot foot";
     align-items: start;
   }
 }
@@ -299,6 +299,18 @@ button { font: inherit; color: inherit; }
 }
 .laps li.best { color: var(--gold); }
 .laps li.worst { color: var(--red-soft); }
+
+/* ---------- Voice picker ---------- */
+.voice-pick { grid-area: voice; }
+.vp-row { display: flex; gap: 8px; align-items: center; }
+.vp-row select {
+  flex: 1; min-width: 0; appearance: none; -webkit-appearance: none;
+  border: 1px solid var(--gold-dim); border-radius: 0; background: rgba(0, 0, 0, .4); color: var(--text);
+  font: 600 16px var(--ui); padding: 9px 12px;
+}
+.vp-tip { margin: 0; font-size: 15px; line-height: 1.45; color: var(--muted); }
+.vp-tip b { color: var(--gold-light); }
+.vp-tip[hidden] { display: none; }
 
 /* ---------- Footer ---------- */
 .foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }

@@ -413,22 +413,69 @@
 
   // ---------- JARVIS voice ----------
   const canSpeak = 'speechSynthesis' in window;
-  function pickVoice() {
-    const vs = canSpeak ? speechSynthesis.getVoices() : [];
-    return vs.find((v) => /daniel|arthur/i.test(v.name) && /en[-_]GB/i.test(v.lang))
-      || vs.find((v) => /en[-_]GB/i.test(v.lang))
-      || vs.find((v) => /^en/i.test(v.lang))
-      || null;
+  // Rank the phone's voices: Premium/Enhanced British male voices sound most like JARVIS.
+  const NOVELTY = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|junior|ralph|kathy|fred/i;
+  const quality = (v) => /premium/i.test(`${v.voiceURI} ${v.name}`) ? 'Premium' : /enhanced/i.test(`${v.voiceURI} ${v.name}`) ? 'Enhanced' : '';
+  function score(v) {
+    let s = 0;
+    if (/en[-_]GB/i.test(v.lang)) s += 30;
+    else if (/^en/i.test(v.lang)) s += 10;
+    const q = quality(v);
+    if (q === 'Premium') s += 50;
+    if (q === 'Enhanced') s += 40;
+    if (/jamie|daniel|arthur|malcolm|oliver|james/i.test(v.name)) s += 15;
+    if (NOVELTY.test(v.name)) s -= 100;
+    if (v.localService === false) s -= 5;
+    return s;
   }
-  if (canSpeak) { speechSynthesis.getVoices(); speechSynthesis.addEventListener?.('voiceschanged', pickVoice); }
+  const englishVoices = () => (canSpeak ? speechSynthesis.getVoices() : [])
+    .filter((v) => /^en/i.test(v.lang) && !NOVELTY.test(v.name))
+    .sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
+  function pickVoice() {
+    const vs = englishVoices();
+    return (prefs.voiceURI && vs.find((v) => v.voiceURI === prefs.voiceURI)) || vs[0] || null;
+  }
+  const voiceSelect = $('voice-select');
+  function fillVoices() {
+    const vs = englishVoices();
+    if (!vs.length) return;
+    $('voice-pick').hidden = false;
+    voiceSelect.textContent = '';
+    const auto = document.createElement('option');
+    auto.value = '';
+    auto.textContent = `Best available (${vs[0].name.replace(/\s*\(.*\)$/, '')})`;
+    voiceSelect.append(auto);
+    for (const v of vs) {
+      const o = document.createElement('option');
+      o.value = v.voiceURI;
+      const region = /GB/i.test(v.lang) ? 'British' : /AU/i.test(v.lang) ? 'Australian' : /IE/i.test(v.lang) ? 'Irish' : /ZA/i.test(v.lang) ? 'South African' : /IN/i.test(v.lang) ? 'Indian' : /US/i.test(v.lang) ? 'American' : v.lang;
+      const q = quality(v);
+      o.textContent = `${v.name.replace(/\s*\(.*\)$/, '')} · ${region}${q ? ` · ${q}` : ''}`;
+      voiceSelect.append(o);
+    }
+    voiceSelect.value = prefs.voiceURI && vs.some((v) => v.voiceURI === prefs.voiceURI) ? prefs.voiceURI : '';
+    const best = quality(vs[0]);
+    $('voice-tip').hidden = !!best;
+  }
+  if (canSpeak) {
+    fillVoices();
+    speechSynthesis.addEventListener?.('voiceschanged', fillVoices);
+    setTimeout(fillVoices, 800);
+    voiceSelect.addEventListener('change', () => {
+      prefs.voiceURI = voiceSelect.value || null;
+      savePrefs();
+      speak(`Voice updated. At your service, boss.`, true);
+    });
+    $('voice-test').addEventListener('click', () => speak(`Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}, boss. All systems online.`, true));
+  }
   function speak(text, force) {
     if (!canSpeak || (!prefs.voice && !force)) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     const v = pickVoice();
-    if (v) { u.voice = v; u.lang = v.lang; }
-    u.rate = 1;
-    u.pitch = 0.95;
+    if (v) { try { u.voice = v; u.lang = v.lang; } catch { /* keep the default voice */ } }
+    u.rate = 0.96;
+    u.pitch = quality(v || {}) ? 0.95 : 0.9;
     const btn = $('brief');
     u.onstart = () => btn.classList.add('talking');
     u.onend = u.onerror = () => btn.classList.remove('talking');
