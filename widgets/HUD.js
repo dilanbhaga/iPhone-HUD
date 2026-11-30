@@ -55,7 +55,7 @@ async function collect() {
     location = { lat: l.latitude, lon: l.longitude, city };
   } catch (err) {}
 
-  return { events, reminders, location, battery: { level: Device.batteryLevel(), charging: Device.isCharging() }, at: Date.now() };
+  return { host: "scriptable", events, reminders, location, battery: { level: Device.batteryLevel(), charging: Device.isCharging() }, at: Date.now() };
 }
 
 const view = new WebView();
@@ -63,6 +63,11 @@ const view = new WebView();
 view.shouldAllowRequest = (req) => {
   const url = String(req.url || "");
   if (/^(https?:|about:|data:|blob:)/i.test(url)) return true;
+  // JARVIS speaking: the HUD hands its words to the iPhone's speech engine.
+  if (url.startsWith("hudspeak:")) {
+    Speech.speak(decodeURIComponent(url.slice("hudspeak:".length)));
+    return false;
+  }
   Safari.open(url);
   return false;
 };

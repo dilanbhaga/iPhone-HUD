@@ -469,8 +469,19 @@
     });
     $('voice-test').addEventListener('click', () => speak(`Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}, boss. All systems online.`, true));
   }
+  // When the HUD runs inside the Scriptable "HUD" script, the iPhone's own speech engine talks
+  // (it can use downloaded voices such as Jamie, which Safari often hides from web pages).
+  let nativeVoice = false;
   function speak(text, force) {
-    if (!canSpeak || (!prefs.voice && !force)) return;
+    if (!prefs.voice && !force) return;
+    if (nativeVoice) {
+      const btn = $('brief');
+      btn.classList.add('talking');
+      setTimeout(() => btn.classList.remove('talking'), Math.min(12000, 600 + text.length * 70));
+      location.href = 'hudspeak:' + encodeURIComponent(text);
+      return;
+    }
+    if (!canSpeak) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     const v = pickVoice();
@@ -755,6 +766,12 @@
   window.hudInject = (data) => {
     try {
       if (!data || typeof data !== 'object') return;
+      if (data.host === 'scriptable' && !nativeVoice) {
+        nativeVoice = true;
+        $('voice-pick').hidden = true;
+        $('brief').hidden = false;
+        $('voice').hidden = false;
+      }
       agenda = { events: Array.isArray(data.events) ? data.events : data.events === null ? null : [], reminders: Array.isArray(data.reminders) ? data.reminders : [], at: Number(data.at) || Date.now() };
       save('hud-agenda', agenda);
       renderAgenda();
