@@ -13,6 +13,12 @@ const UNITS = "celsius";    // "celsius" or "fahrenheit"
 const ALERTS = true;        // JARVIS notifications on/off
 const MORNING = "07:30";    // time of the daily morning briefing alert (24-hour)
 const EVENT_WARNING = 10;   // minutes of warning before calendar events
+// Quick-launch buttons (they work on the medium, large and extra large widgets).
+const APPS = [
+  { name: "WhatsApp", url: "whatsapp://", symbol: "phone.bubble.fill" },
+  { name: "Instagram", url: "instagram://", symbol: "camera.fill" },
+  { name: "Snapchat", url: "snapchat://", symbol: "camera.viewfinder" },
+];
 // Countdown: long-press the widget › Edit Widget › Parameter, and type
 //   Trip, 2026-12-24
 // Leave it empty to count down to New Year.
@@ -335,6 +341,27 @@ function weatherLine(parent, wx, size) {
   return r;
 }
 
+// Row of tappable app buttons. compact = icons only.
+function appButtons(parent, compact) {
+  const r = row(parent, compact ? 8 : 6);
+  APPS.forEach((app, i) => {
+    const b = r.addStack();
+    b.layoutHorizontally();
+    b.centerAlignContent();
+    b.spacing = 5;
+    b.url = app.url;
+    b.cornerRadius = compact ? 7 : 6;
+    b.borderWidth = 1;
+    b.borderColor = C.goldDim;
+    b.backgroundColor = new Color("#5ee7ff", 0.08);
+    b.setPadding(compact ? 5 : 6, compact ? 8 : 8, compact ? 5 : 6, compact ? 8 : 8);
+    if (!compact) b.addSpacer();
+    addSymbol(b, app.symbol, compact ? 12 : 12, C.gold);
+    if (!compact) { addText(b, app.name.toUpperCase(), F.demi(10), C.goldLight, { scale: 0.75 }); b.addSpacer(); }
+  });
+  return r;
+}
+
 // ---- Layouts ----
 function base(w, h) {
   const widget = new ListWidget();
@@ -419,6 +446,8 @@ function medium(d) {
   }
   right.addSpacer(2);
   nextUpLine(right, d, 11);
+  right.addSpacer(6);
+  appButtons(right, true);
   right.addSpacer();
   return w;
 }
@@ -512,10 +541,11 @@ function large(d) {
 
   const lists = row(w, 14);
   lists.topAlignContent();
-  const a = agendaColumn(lists, d, 4, 12);
+  const a = agendaColumn(lists, d, 3, 12);
   a.size = new Size(170, 0);
-  tasksColumn(lists, d, 4, 12);
+  tasksColumn(lists, d, 3, 12);
   w.addSpacer();
+  appButtons(w, false);
   return w;
 }
 
@@ -543,6 +573,10 @@ function extraLarge(d) {
   weatherBlock(midCol, d, true);
   midCol.addSpacer(4);
   countdownChip(midCol, d);
+  midCol.addSpacer(8);
+  sectionLabel(midCol, "QUICK LAUNCH");
+  const apps = col(midCol, 6);
+  appButtons(apps, false);
 
   const right = col(main, 12);
   agendaColumn(right, d, 4, 12);

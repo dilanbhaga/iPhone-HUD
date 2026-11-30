@@ -10,6 +10,7 @@ A futuristic heads-up display for your iPhone, in ice blue.
 - Weather where you are: temperature, conditions, high and low, sunrise and sunset, and the next few hours
 - Timer with quick lengths and an alarm
 - Stopwatch with laps
+- Quick-launch buttons for WhatsApp, Instagram and Snapchat
 
 **Home Screen widgets** (made with the free Scriptable app), in any size, including Lock Screen:
 - A live clock, the date and a greeting
@@ -17,6 +18,7 @@ A futuristic heads-up display for your iPhone, in ice blue.
 - Battery level
 - Your next calendar events and reminders
 - A countdown to a date you choose
+- Buttons that open WhatsApp, Instagram and Snapchat (medium and larger sizes)
 - Tap the widget, or say **"Hey Siri, JARVIS"**, for a spoken briefing
 - JARVIS alerts: a morning briefing, a heads-up before events, and a low-battery warning
 
