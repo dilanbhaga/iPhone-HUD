@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Dash HUD</title>
+<meta name="description" content="A heads-up display for your iPhone: GPS speed, heading and trip info, mirrored for windshield reflection.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HUD">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-512.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Everything inside #hud is mirrored/flipped together so it reads correctly in the windshield. -->
+<main id="hud">
+  <div class="top">
+    <div class="tape-wrap">
+      <canvas id="tape" aria-hidden="true"></canvas>
+      <div id="heading" class="heading">---</div>
+    </div>
+    <div id="status" class="status" data-state="off"><i></i><span id="status-text">GPS off</span></div>
+  </div>
+
+  <div id="speed-wrap" class="speed-wrap">
+    <div id="speed" class="speed">0</div>
+    <div class="unit-row">
+      <span id="unit" class="unit">MPH</span>
+      <span id="limit-badge" class="limit-badge" hidden></span>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><span class="k">Time</span><span id="clock" class="v">--:--</span></div>
+    <div class="stat"><span class="k">Trip</span><span class="v"><span id="trip">0.0</span><small id="trip-unit">mi</small></span></div>
+    <div class="stat"><span class="k">Max</span><span id="max" class="v">0</span></div>
+  </div>
+</main>
+
+<div id="dim" class="dim"></div>
+<div id="hint" class="hint" hidden>Tap anywhere for settings</div>
+
+<section id="panel" class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title">
+  <div class="card">
+    <div class="nav">
+      <h1 id="panel-title">Settings</h1>
+      <button id="done" class="link" type="button">Done</button>
+    </div>
+
+    <div class="intro">
+      <img src="icons/icon-180.png" alt="">
+      <h2>Dash HUD</h2>
+      <p>Lay your iPhone flat on the dashboard and turn on Mirror. Your speed appears in the windshield.</p>
+    </div>
+
+    <button id="start" class="btn" type="button">Start GPS</button>
+    <p id="msg" class="msg" hidden></p>
+
+    <h3 class="group-title">Display</h3>
+    <div class="group">
+      <div class="row">
+        <span>Units</span>
+        <div class="seg" id="units" role="group" aria-label="Units">
+          <button type="button" data-v="mph">mph</button>
+          <button type="button" data-v="kmh">km/h</button>
+        </div>
+      </div>
+      <div class="row">
+        <span>Color</span>
+        <div class="swatches" id="colors" role="group" aria-label="Display color">
+          <button type="button" data-v="white" aria-label="White"></button>
+          <button type="button" data-v="green" aria-label="Green"></button>
+          <button type="button" data-v="blue" aria-label="Blue"></button>
+          <button type="button" data-v="orange" aria-label="Orange"></button>
+        </div>
+      </div>
+      <label class="row" for="bright">
+        <span>Brightness</span>
+        <input type="range" id="bright" min="0.15" max="1" step="0.05">
+      </label>
+    </div>
+
+    <h3 class="group-title">Windshield</h3>
+    <div class="group">
+      <label class="row" for="mirror">
+        <span>Mirror</span>
+        <input type="checkbox" id="mirror" class="switch">
+      </label>
+      <label class="row" for="flip">
+        <span>Rotate 180°</span>
+        <input type="checkbox" id="flip" class="switch">
+      </label>
+    </div>
+    <p class="group-foot">If the reflection reads upside down, turn on Rotate 180°.</p>
+
+    <h3 class="group-title">Speed Alert</h3>
+    <div class="group">
+      <div class="row">
+        <span>Alert Above</span>
+        <div class="stepper">
+          <output id="lim-out">Off</output>
+          <div class="pair">
+            <button type="button" id="lim-dn" aria-label="Lower alert speed">−</button>
+            <button type="button" id="lim-up" aria-label="Raise alert speed">+</button>
+          </div>
+        </div>
+      </div>
+      <label class="row" for="sound">
+        <span>Sound</span>
+        <input type="checkbox" id="sound" class="switch">
+      </label>
+    </div>
+
+    <h3 class="group-title">Trip</h3>
+    <div class="group">
+      <label class="row" for="demo">
+        <span>Demo Drive</span>
+        <input type="checkbox" id="demo" class="switch">
+      </label>
+      <div class="row danger">
+        <button id="reset" class="link" type="button">Reset Trip</button>
+      </div>
+    </div>
+    <p class="group-foot">Demo Drive simulates a drive so you can try the display while parked.</p>
+
+    <p class="fine">Keep your eyes on the road. If the screen dims while driving, set Auto-Lock to Never.</p>
+  </div>
+</section>
+
+<script src="app.js"></script>
+</body>
+</html>
