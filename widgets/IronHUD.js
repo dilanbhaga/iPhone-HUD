@@ -368,8 +368,13 @@ function appButtons(parent, compact) {
 // ---- Layouts ----
 function base(w, h) {
   const widget = new ListWidget();
-  widget.backgroundColor = C.bg;
-  widget.backgroundImage = backdrop(w, h);
+  // A smooth gradient scales cleanly to every widget size (an image grid got stretched).
+  const g = new LinearGradient();
+  g.colors = [new Color("#0a1c26"), new Color("#03070b"), new Color("#020508")];
+  g.locations = [0, 0.55, 1];
+  g.startPoint = new Point(0, 0);
+  g.endPoint = new Point(1, 1);
+  widget.backgroundGradient = g;
   widget.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
   widget.url = URLScheme.forRunningScript();
   return widget;
@@ -522,7 +527,7 @@ function tasksColumn(parent, d, max, size) {
   return c;
 }
 
-function large(d) {
+function large(d, tall) {
   const w = base(360, 380);
   w.setPadding(16, 16, 14, 16);
   const head = row(w);
@@ -546,9 +551,9 @@ function large(d) {
 
   const lists = row(w, 14);
   lists.topAlignContent();
-  const a = agendaColumn(lists, d, 3, 12);
+  const a = agendaColumn(lists, d, tall ? 7 : 3, 12);
   a.size = new Size(170, 0);
-  tasksColumn(lists, d, 3, 12);
+  tasksColumn(lists, d, tall ? 7 : 3, 12);
   w.addSpacer();
   appButtons(w, false);
   return w;
@@ -556,7 +561,6 @@ function large(d) {
 
 function extraLarge(d) {
   const w = base(760, 380);
-  w.backgroundImage = backdrop(760, 380, 0.18, 0.5);
   w.setPadding(16, 18, 16, 18);
   const main = row(w, 20);
   main.topAlignContent();
@@ -707,7 +711,7 @@ async function scheduleAlerts(d) {
 
 // ---- Run ----
 async function gather() {
-  const [wx, events, reminders] = await Promise.all([getWeather(), getEvents(5), getReminders(3)]);
+  const [wx, events, reminders] = await Promise.all([getWeather(), getEvents(8), getReminders(7)]);
   return { wx, events, reminders, b: battery(), cd: countdown() };
 }
 
@@ -719,7 +723,8 @@ function build(family, d) {
     case "accessoryRectangular": return lockRect(d);
     case "accessoryCircular": return lockCircle(d);
     case "accessoryInline": return lockInline(d);
-    default: return medium(d);
+    case "medium": return medium(d);
+    default: return large(d, true); // newer, taller sizes get the full layout with longer lists
   }
 }
 
