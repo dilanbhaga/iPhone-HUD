@@ -22,6 +22,8 @@ A futuristic heads-up display for your iPhone, in ice blue.
 - Tap the widget, or say **"Hey Siri, JARVIS"**, for a spoken briefing
 - JARVIS alerts: a morning briefing, a heads-up before events, and a low-battery warning
 
+**Your calendar in the HUD**: the `widgets/HUD.js` Scriptable script opens the HUD full screen and sends in your calendar, reminders, battery and location (web pages can't read the iPhone calendar themselves).
+
 **Wallpapers** for the Lock Screen and Home Screen, in `wallpapers/`.
 
 ## Open the app
@@ -49,4 +51,5 @@ https://dilanbhaga.github.io/iPhone-HUD/widget.html
 | `widget.html` | Widget, Siri and wallpaper steps, with a copy button |
 | `wallpapers/` | Lock Screen and Home Screen wallpapers (1290 × 2796) |
 | `widgets/IronHUD.js` | The widget script for Scriptable |
+| `widgets/HUD.js` | Opens the HUD in Scriptable with your calendar |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Home Screen icon and offline support |

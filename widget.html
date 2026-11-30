@@ -60,9 +60,9 @@
         <div>
           <h2>Copy the widget</h2>
           <p>Tap the button below.</p>
-          <button id="copy" class="chip" type="button">Copy Widget Code</button>
-          <p id="copied" class="copied" hidden>Copied</p>
-          <textarea id="code" class="code" readonly aria-label="Widget code" hidden></textarea>
+          <button class="chip copy-btn" type="button" data-src="widgets/IronHUD.js">Copy Widget Code</button>
+          <p class="copied" hidden>Copied</p>
+          <textarea class="code" readonly aria-label="Widget code" hidden></textarea>
         </div>
       </li>
       <li>
@@ -89,6 +89,33 @@
           <p>Press and hold the new widget and tap <b>Edit Widget</b>. Set <b>Script</b> to <b>Iron HUD</b>.</p>
           <p>For a countdown, type a name and date in <b>Parameter</b>, like <b>Trip, 2026-12-24</b>.</p>
           <p>Tap the widget any time to hear a briefing.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="panel" id="calendar">
+    <div class="p-head"><span class="p-title">Your calendar in the HUD</span></div>
+    <p class="intro">Web pages can't read your iPhone calendar, but Scriptable can. This opens the HUD full screen with your calendar, reminders and battery in it.</p>
+    <ol class="steps">
+      <li>
+        <div>
+          <h2>Copy the HUD script</h2>
+          <button class="chip copy-btn" type="button" data-src="widgets/HUD.js">Copy HUD Code</button>
+          <p class="copied" hidden>Copied</p>
+          <textarea class="code" readonly aria-label="HUD code" hidden></textarea>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h2>Paste it into Scriptable</h2>
+          <p>In Scriptable, tap <b>+</b>, paste, and name it <b>HUD</b>. Tap <b>Done</b>, then tap <b>HUD</b> to open it. Allow Calendar, Reminders and Location.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h2>Give it a Home Screen icon</h2>
+          <p>Open <b>Shortcuts</b>, tap <b>+</b>, add <b>Scriptable › Run Script</b>, pick <b>HUD</b> and turn on <b>Run In App</b>. Name it <b>HUD</b>, tap the share button, and choose <b>Add to Home Screen</b>.</p>
         </div>
       </li>
     </ol>
@@ -134,27 +161,31 @@
 </main>
 <script>
 (() => {
-  const btn = document.getElementById('copy');
-  const area = document.getElementById('code');
-  const done = document.getElementById('copied');
-  let code = '';
-  fetch('widgets/IronHUD.js').then((r) => r.text()).then((t) => { code = t; area.value = t; }).catch(() => {});
-  btn.addEventListener('click', async () => {
-    if (!code) { btn.textContent = 'Still loading, try again'; return; }
-    try {
-      await navigator.clipboard.writeText(code);
-      done.hidden = false;
-      btn.textContent = 'Copy Again';
-    } catch {
-      area.hidden = false;
-      area.focus();
-      area.select();
-      area.setSelectionRange(0, code.length);
-      let ok = false;
-      try { ok = document.execCommand('copy'); } catch {}
-      done.hidden = !ok;
-      if (!ok) btn.textContent = 'Select all the text below and copy it';
-    }
+  // Each copy button loads its script ahead of time, so copying happens right inside the tap.
+  document.querySelectorAll('.copy-btn').forEach((btn) => {
+    const wrap = btn.parentElement;
+    const area = wrap.querySelector('.code');
+    const done = wrap.querySelector('.copied');
+    const label = btn.textContent;
+    let code = '';
+    fetch(btn.dataset.src).then((r) => r.text()).then((t) => { code = t; area.value = t; }).catch(() => {});
+    btn.addEventListener('click', async () => {
+      if (!code) { btn.textContent = 'Still loading, try again'; setTimeout(() => { btn.textContent = label; }, 1500); return; }
+      try {
+        await navigator.clipboard.writeText(code);
+        done.hidden = false;
+        btn.textContent = 'Copy Again';
+      } catch {
+        area.hidden = false;
+        area.focus();
+        area.select();
+        area.setSelectionRange(0, code.length);
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch {}
+        done.hidden = !ok;
+        if (!ok) btn.textContent = 'Select all the text below and copy it';
+      }
+    });
   });
 })();
 </script>

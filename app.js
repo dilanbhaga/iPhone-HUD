@@ -184,6 +184,7 @@
     try {
       let lat, lon, name;
       if (prefs.place) ({ lat, lon, name } = prefs.place);
+      else if (hostLoc) ({ lat, lon, name } = hostLoc);
       else {
         ({ lat, lon } = await locate());
         const near = wx && wx.gps && Math.abs(wx.lat - lat) < 0.05 && Math.abs(wx.lon - lon) < 0.05;
@@ -494,6 +495,8 @@
     const say = [`${greeting(now.getHours())}.`, `It's ${spokenTime(now)}.`];
     const w = weatherSentence();
     if (w) say.push(w);
+    const nx = nextEventSentence();
+    if (nx) say.push(nx);
     if (timer.state === 'run') say.push(`Your timer has ${fmtClock(remaining()).replace(':', ' minutes ')} seconds left.`);
     if (sw.run) say.push('The stopwatch is running.');
     return say.join(' ');
@@ -576,7 +579,7 @@
   // Hold the bottom-right button, slide to an app, let go to open it. A quick tap opens it too.
   const fan = $('fan'), core = $('fan-core'), fanItems = [...fan.querySelectorAll('.fan-item')];
   const fanLabel = $('fan-label');
-  const FAN_R = 128;
+  const FAN_R = 118;
   fanItems.forEach((el, i) => {
     const t = fanItems.length === 1 ? 0.5 : i / (fanItems.length - 1);
     const a = (180 + 90 * t) * Math.PI / 180; // from left (180°) to straight up (270°)
@@ -682,6 +685,102 @@
   });
   $('fan-scrim').addEventListener('click', () => { fanMode = null; setFanOpen(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && fanOpen) { fanMode = null; setFanOpen(false); core.focus(); } });
+
+  // ---------- Agenda: data sent in by the HUD script in Scriptable ----------
+  // Web pages can't read the iPhone calendar, so Scriptable reads it and calls window.hudInject(data).
+  let agenda = load('hud-agenda', null);
+  const dayKey = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  const dayFmtLong = new Intl.DateTimeFormat([], { weekday: 'long', day: 'numeric', month: 'short' });
+  const clock = (d) => `${bareTime(d)}${uses12h ? (d.getHours() < 12 ? ' AM' : ' PM') : ''}`;
+  function dayLabel(d) {
+    const t = new Date(); t.setHours(0, 0, 0, 0);
+    const x = new Date(d); x.setHours(0, 0, 0, 0);
+    const diff = Math.round((x - t) / 864e5);
+    return diff <= 0 ? 'Today' : diff === 1 ? 'Tomorrow' : dayFmtLong.format(d);
+  }
+  const safeColor = (c) => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : null);
+  function renderAgenda() {
+    const list = $('ag-list'), tasks = $('ag-tasks');
+    list.textContent = ''; tasks.textContent = '';
+    if (!agenda) { $('ag-hint').hidden = false; $('ag-tasks-wrap').hidden = true; setText($('ag-sync'), ''); return; }
+    $('ag-hint').hidden = true;
+    setText($('ag-sync'), `Synced ${clock(new Date(agenda.at))}`);
+    const now = new Date();
+    const events = (agenda.events || [])
+      .map((e) => ({ ...e, s: new Date(e.start), e: new Date(e.end) }))
+      .filter((e) => !isNaN(e.s) && e.e > now)
+      .slice(0, 12);
+    if (agenda.events === null) {
+      const p = document.createElement('p'); p.className = 'ag-empty';
+      p.textContent = 'Calendar access is off. Allow it for Scriptable in Settings › Privacy & Security › Calendars.';
+      list.append(p);
+    } else if (!events.length) {
+      const p = document.createElement('p'); p.className = 'ag-empty';
+      p.textContent = 'Nothing on your calendar this week, boss.';
+      list.append(p);
+    }
+    let n = 0, group = null, lastKey = '';
+    for (const ev of events) {
+      const k = dayKey(ev.s < now ? now : ev.s);
+      if (k !== lastKey) {
+        lastKey = k;
+        group = document.createElement('div'); group.className = 'ag-day';
+        const h = document.createElement('h3'); h.textContent = dayLabel(ev.s < now ? now : ev.s);
+        group.append(h); list.append(group);
+      }
+      const row = document.createElement('div');
+      row.className = 'ag-row' + (!ev.allDay && ev.s <= now && ev.e > now ? ' now' : '');
+      row.style.setProperty('--n', String(n++));
+      const c = safeColor(ev.color); if (c) row.style.setProperty('--c', c);
+      const time = document.createElement('div'); time.className = 'ag-time';
+      if (ev.allDay) time.textContent = 'All day';
+      else { time.textContent = clock(ev.s); const sm = document.createElement('small'); sm.textContent = clock(ev.e); time.append(sm); }
+      const main = document.createElement('div'); main.className = 'ag-main';
+      const b = document.createElement('b'); b.textContent = ev.title || 'Event';
+      main.append(b);
+      if (ev.location) { const sp = document.createElement('span'); sp.textContent = ev.location; main.append(sp); }
+      row.append(time, main); group.append(row);
+    }
+    const rem = agenda.reminders || [];
+    $('ag-tasks-wrap').hidden = !rem.length;
+    rem.slice(0, 8).forEach((r, i) => {
+      const li = document.createElement('li'); li.style.setProperty('--n', String(i));
+      const sp = document.createElement('span'); sp.textContent = r.title || 'Reminder';
+      li.append(sp);
+      if (r.due) { const sm = document.createElement('small'); sm.textContent = dayLabel(new Date(r.due)).replace(/^(\w{3}).*/, (m, a) => (m.length > 9 ? a : m)).toUpperCase(); li.append(sm); }
+      tasks.append(li);
+    });
+  }
+  let hostLoc = null;
+  window.hudInject = (data) => {
+    try {
+      if (!data || typeof data !== 'object') return;
+      agenda = { events: Array.isArray(data.events) ? data.events : data.events === null ? null : [], reminders: Array.isArray(data.reminders) ? data.reminders : [], at: Number(data.at) || Date.now() };
+      save('hud-agenda', agenda);
+      renderAgenda();
+      if (data.battery && typeof data.battery.level === 'number') {
+        const pct = Math.round(Math.max(0, Math.min(1, data.battery.level)) * 100);
+        const el = $('pwr'); el.hidden = false;
+        el.textContent = `PWR ${pct}%${data.battery.charging ? ' ⚡︎' : ''}`;
+        el.classList.toggle('low', pct <= 20 && !data.battery.charging);
+      }
+      if (data.location && Number.isFinite(data.location.lat) && Number.isFinite(data.location.lon)) {
+        const first = !hostLoc;
+        hostLoc = { lat: data.location.lat, lon: data.location.lon, name: String(data.location.city || 'My Location') };
+        if (first && !prefs.place) refreshWeather();
+      }
+    } catch { /* bad data: ignore */ }
+  };
+  function nextEventSentence() {
+    if (!agenda || !agenda.events || !agenda.events.length) return '';
+    const now = new Date();
+    const ev = agenda.events.map((e) => ({ ...e, s: new Date(e.start), e: new Date(e.end) })).find((e) => e.e > now && !e.allDay);
+    if (!ev) return '';
+    const today = dayKey(ev.s) === dayKey(now);
+    return ev.s <= now ? `You're in ${ev.title} until ${clock(ev.e)}.` : `Next up: ${ev.title}${today ? ` at ${clock(ev.s)}` : ` ${dayLabel(ev.s).toLowerCase()} at ${clock(ev.s)}`}.`;
+  }
+  renderAgenda();
+  setInterval(renderAgenda, 60 * 1000);
 
   // ---------- Run ----------
   document.addEventListener('visibilitychange', () => {

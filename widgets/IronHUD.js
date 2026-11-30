@@ -18,7 +18,6 @@ const APPS = [
   { name: "WhatsApp", url: "whatsapp://", symbol: "phone.bubble.fill" },
   { name: "Instagram", url: "instagram://", symbol: "camera.fill" },
   { name: "Snapchat", url: "snapchat://", symbol: "camera.viewfinder" },
-  { name: "Calendar", url: "calshow://", symbol: "calendar" },
 ];
 // Countdown: long-press the widget › Edit Widget › Parameter, and type
 //   Trip, 2026-12-24
