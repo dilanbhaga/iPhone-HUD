@@ -771,6 +771,7 @@
         $('voice-pick').hidden = true;
         $('brief').hidden = false;
         $('voice').hidden = false;
+        if (!booted) setTimeout(startBoot, 250);
       }
       agenda = { events: Array.isArray(data.events) ? data.events : data.events === null ? null : [], reminders: Array.isArray(data.reminders) ? data.reminders : [], at: Number(data.at) || Date.now() };
       save('hud-agenda', agenda);

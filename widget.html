@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Iron HUD Extras</title>
+<title>HUD Setup</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#03070b">
@@ -29,6 +29,10 @@
   .copied { margin: 8px 0 0; font-size: 15px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
   .code { width: 100%; height: 120px; margin-top: 10px; resize: none; border: 1px solid var(--gold-dim); background: rgba(0,0,0,.45); color: var(--muted); font: 11px ui-monospace, Menlo, monospace; padding: 8px; }
   .back { justify-self: start; }
+  .optional summary { cursor: pointer; list-style: none; }
+  .optional summary::-webkit-details-marker { display: none; }
+  .optional summary::after { content: "+"; font-family: var(--hud); font-size: 18px; color: var(--gold); transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+  .optional[open] summary::after { transform: rotate(45deg); }
   .intro { margin: 0; font-size: 17px; line-height: 1.45; color: var(--muted); }
   .intro b { color: var(--gold-light); }
   .walls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -43,64 +47,23 @@
   <a class="chip back" href="./">‹ Back to HUD</a>
   <header class="top">
     <div class="brand"><span class="tag">J.A.R.V.I.S</span></div>
-    <h1 class="greet">Widgets, Siri &amp; Wallpapers</h1>
-    <p class="intro">Futuristic widgets, a JARVIS voice you can call with Siri, alerts, and matching wallpapers.</p>
+    <h1 class="greet">Set up your HUD</h1>
+    <p class="intro">Open the HUD through the free Scriptable app. That way it shows your calendar and reminders, and JARVIS talks with your iPhone's best voice.</p>
   </header>
 
-  <section class="panel">
+  <section class="panel" id="calendar">
+    <div class="p-head"><span class="p-title">Set up (once)</span></div>
     <ol class="steps">
       <li>
         <div>
           <h2>Get Scriptable</h2>
-          <p>It's a free app that runs the widgets.</p>
+          <p>It's free. It lets the HUD read your calendar and use your iPhone's voice.</p>
           <a class="chip" href="https://apps.apple.com/app/scriptable/id1405459188">Open App Store</a>
         </div>
       </li>
       <li>
         <div>
-          <h2>Copy the widget</h2>
-          <p>Tap the button below.</p>
-          <button class="chip copy-btn" type="button" data-src="widgets/IronHUD.js">Copy Widget Code</button>
-          <p class="copied" hidden>Copied</p>
-          <textarea class="code" readonly aria-label="Widget code" hidden></textarea>
-        </div>
-      </li>
-      <li>
-        <div>
-          <h2>Paste it into Scriptable</h2>
-          <p>Open Scriptable and tap <b>+</b> at the top. Tap in the empty page and choose <b>Paste</b>. Tap the name at the top, call it <b>Iron HUD</b>, then tap <b>Done</b>.</p>
-        </div>
-      </li>
-      <li>
-        <div>
-          <h2>Run it once</h2>
-          <p>Tap <b>Iron HUD</b> in Scriptable. Tap <b>Allow</b> for Location, Calendar, Reminders and Notifications. JARVIS will read you a briefing.</p>
-        </div>
-      </li>
-      <li>
-        <div>
-          <h2>Add it to your Home Screen</h2>
-          <p>Press and hold an empty spot on your Home Screen. Tap <b>Edit</b>, then <b>Add Widget</b>. Find <b>Scriptable</b>, pick a size, and tap <b>Add Widget</b>.</p>
-        </div>
-      </li>
-      <li>
-        <div>
-          <h2>Point it at Iron HUD</h2>
-          <p>Press and hold the new widget and tap <b>Edit Widget</b>. Set <b>Script</b> to <b>Iron HUD</b>.</p>
-          <p>For a countdown, type a name and date in <b>Parameter</b>, like <b>Trip, 2026-12-24</b>.</p>
-          <p>Tap the widget any time to hear a briefing.</p>
-        </div>
-      </li>
-    </ol>
-  </section>
-
-  <section class="panel" id="calendar">
-    <div class="p-head"><span class="p-title">Your calendar in the HUD</span></div>
-    <p class="intro">Web pages can't read your iPhone calendar, but Scriptable can. This opens the HUD full screen with your calendar, reminders and battery in it.</p>
-    <ol class="steps">
-      <li>
-        <div>
-          <h2>Copy the HUD script</h2>
+          <h2>Copy the HUD code</h2>
           <button class="chip copy-btn" type="button" data-src="widgets/HUD.js">Copy HUD Code</button>
           <p class="copied" hidden>Copied</p>
           <textarea class="code" readonly aria-label="HUD code" hidden></textarea>
@@ -109,45 +72,57 @@
       <li>
         <div>
           <h2>Paste it into Scriptable</h2>
-          <p>In Scriptable, tap <b>+</b>, paste, and name it <b>HUD</b>. Tap <b>Done</b>, then tap <b>HUD</b> to open it. Allow Calendar, Reminders and Location.</p>
+          <p>In Scriptable, tap <b>+</b>, tap the empty page and choose <b>Paste</b>. Tap the name at the top, call it <b>HUD</b>, then tap <b>Done</b>.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h2>Open it once</h2>
+          <p>Tap <b>HUD</b> in Scriptable. Tap <b>Allow</b> for Calendar, Reminders and Location. The HUD powers up and JARVIS greets you.</p>
         </div>
       </li>
       <li>
         <div>
           <h2>Give it a Home Screen icon</h2>
-          <p>Open <b>Shortcuts</b>, tap <b>+</b>, add <b>Scriptable › Run Script</b>, pick <b>HUD</b> and turn on <b>Run In App</b>. Name it <b>HUD</b>, tap the share button, and choose <b>Add to Home Screen</b>.</p>
+          <p>Open <b>Shortcuts</b>, tap <b>+</b>, then <b>Add Action</b>. Search <b>Scriptable</b>, pick <b>Run Script</b>, choose <b>HUD</b>, and turn on <b>Run In App</b>. Name it <b>HUD</b>, tap the share button, then <b>Add to Home Screen</b>.</p>
         </div>
       </li>
     </ol>
   </section>
 
   <section class="panel">
-    <div class="p-head"><span class="p-title">Talk to JARVIS</span></div>
+    <div class="p-head"><span class="p-title">Open it automatically</span></div>
+    <p class="intro">iPhone has no "when unlocked" trigger, but it can open the HUD when you stop your morning alarm or unplug your charger.</p>
     <ol class="steps">
       <li>
         <div>
-          <h2>Make a Siri shortcut</h2>
-          <p>Open the <b>Shortcuts</b> app and tap <b>+</b>. Tap <b>Add Action</b>, search for <b>Scriptable</b>, and pick <b>Run Script</b>. Tap <b>Script</b> and choose <b>Iron HUD</b>.</p>
+          <h2>New automation</h2>
+          <p>Open <b>Shortcuts</b>, tap <b>Automation</b> at the bottom, then <b>+</b>.</p>
         </div>
       </li>
       <li>
         <div>
-          <h2>Name it JARVIS</h2>
-          <p>Tap the name at the top, type <b>JARVIS</b>, then tap <b>Done</b>.</p>
+          <h2>Pick when</h2>
+          <p>Choose <b>Alarm › Is Stopped</b> (your wake-up alarm), or <b>Charger › Is Disconnected</b>. Select <b>Run Immediately</b>, then tap <b>Next</b>.</p>
         </div>
       </li>
       <li>
         <div>
-          <h2>Say it</h2>
-          <p>Say <b>"Hey Siri, JARVIS"</b>. You'll hear the weather, your next event, reminders, battery and countdown.</p>
+          <h2>Open the HUD</h2>
+          <p>Tap <b>New Blank Automation</b>, then <b>Add Action</b>. Search <b>Scriptable</b>, pick <b>Run Script</b>, choose <b>HUD</b>, turn on <b>Run In App</b>, and tap <b>Done</b>.</p>
         </div>
       </li>
     </ol>
   </section>
 
   <section class="panel">
-    <div class="p-head"><span class="p-title">JARVIS alerts</span></div>
-    <p class="intro">Once the widget is set up, JARVIS sends you a morning briefing at 7:30, a heads-up 10 minutes before events, and a warning when your battery is low. To turn them off, go to <b>Settings › Notifications › Scriptable</b>.</p>
+    <div class="p-head"><span class="p-title">Hey Siri, JARVIS</span></div>
+    <p class="intro">Rename the Home Screen shortcut you made above to <b>JARVIS</b>. Then say <b>"Hey Siri, JARVIS"</b> and your HUD opens and greets you.</p>
+  </section>
+
+  <section class="panel">
+    <div class="p-head"><span class="p-title">JARVIS's voice</span></div>
+    <p class="intro">Go to <b>Settings › Accessibility › Spoken Content › Voices › English</b>, download <b>Jamie (Premium)</b> under United Kingdom, and tap it so it has a check mark. The HUD in Scriptable uses that voice.</p>
   </section>
 
   <section class="panel">
@@ -158,6 +133,33 @@
       <figure><img src="wallpapers/iron-hud-home.png" alt="Home Screen wallpaper: dimmed ice blue arc reactor so icons stay readable" loading="lazy"><figcaption>Home Screen</figcaption></figure>
     </div>
   </section>
+
+  <details class="panel optional">
+    <summary class="p-head"><span class="p-title">Optional: Home Screen widgets</span></summary>
+    <p class="intro">Not needed for the HUD. These are separate widgets for your Home Screen.</p>
+    <ol class="steps">
+      <li>
+        <div>
+          <h2>Copy the widget code</h2>
+          <button class="chip copy-btn" type="button" data-src="widgets/IronHUD.js">Copy Widget Code</button>
+          <p class="copied" hidden>Copied</p>
+          <textarea class="code" readonly aria-label="Widget code" hidden></textarea>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h2>Paste it into Scriptable</h2>
+          <p>In Scriptable, tap <b>+</b>, paste, and name it <b>Iron HUD</b>. Run it once and allow what it asks.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h2>Add the widget</h2>
+          <p>Press and hold your Home Screen, tap <b>Edit › Add Widget › Scriptable</b>, then press and hold it, tap <b>Edit Widget</b> and set <b>Script</b> to <b>Iron HUD</b>.</p>
+        </div>
+      </li>
+    </ol>
+  </details>
 </main>
 <script>
 (() => {
