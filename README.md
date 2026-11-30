@@ -1,6 +1,6 @@
 # Iron HUD
 
-An Iron Man style heads-up display for your iPhone, in red and gold.
+A futuristic heads-up display for your iPhone, in ice blue.
 
 **The app** (open it from your Home Screen):
 - A boot-up sequence with a power-up sound and a spoken JARVIS welcome

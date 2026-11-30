@@ -19,15 +19,18 @@ const EVENT_WARNING = 10;   // minutes of warning before calendar events
 
 // ---- Colors and fonts ----
 const C = {
-  bg: new Color("#070102"),
-  red: new Color("#e3262e"),
-  redSoft: new Color("#ff6b5e"),
-  redDim: new Color("#e3262e", 0.32),
-  gold: new Color("#f6b93b"),
-  goldLight: new Color("#ffdc8f"),
-  goldDim: new Color("#f6b93b", 0.4),
-  text: new Color("#fff1dc"),
-  muted: new Color("#ffdc8f", 0.62),
+  bg: new Color("#03070b"),
+  // Ice blue does all the work; red is kept for warnings only.
+  red: new Color("#ff4d5e"),        // alerts (low battery)
+  redSoft: new Color("#ff8a95"),
+  redDim: new Color("#5ee7ff", 0.22),  // ring tracks
+  gold: new Color("#5ee7ff"),       // main accent
+  goldLight: new Color("#c9f6ff"),
+  goldDim: new Color("#5ee7ff", 0.35),
+  accent2: new Color("#2f9bff"),
+  text: new Color("#eefcff"),
+  muted: new Color("#c9f6ff", 0.6),
+  glow: new Color("#2fd4ff"),
 };
 const F = {
   heavy: (s) => new Font("AvenirNextCondensed-Heavy", s),
@@ -212,8 +215,8 @@ function arc(dc, cx, cy, r, from, to, color, width) {
   dc.strokePath();
 }
 
-// Dark background with a red glow, faint grid and gold corner brackets.
-function backdrop(w, h) {
+// Dark background with a soft red glow and a faint grid.
+function backdrop(w, h, glowX = 0.3, glowY = 0.35) {
   const dc = new DrawContext();
   dc.size = new Size(w, h);
   dc.opaque = true;
@@ -223,20 +226,13 @@ function backdrop(w, h) {
   const glowR = Math.max(w, h) * 0.9;
   for (let i = 14; i > 0; i--) {
     const r = (glowR * i) / 14;
-    dc.setFillColor(new Color("#e3262e", 0.018));
-    dc.fillEllipse(new Rect(w * 0.3 - r / 2, h * 0.35 - r / 2, r, r));
+    dc.setFillColor(new Color("#2fd4ff", 0.014));
+    dc.fillEllipse(new Rect(w * glowX - r / 2, h * glowY - r / 2, r, r));
   }
-  dc.setStrokeColor(new Color("#e3262e", 0.07));
+  dc.setStrokeColor(new Color("#5ee7ff", 0.05));
   dc.setLineWidth(1);
   for (let x = 18; x < w; x += 18) strokeLine(dc, x, 0, x, h);
   for (let y = 18; y < h; y += 18) strokeLine(dc, 0, y, w, y);
-  const k = 14, m = 6;
-  dc.setStrokeColor(C.gold);
-  dc.setLineWidth(2);
-  [[m, m, 1, 1], [w - m, m, -1, 1], [m, h - m, 1, -1], [w - m, h - m, -1, -1]].forEach(([x, y, dx, dy]) => {
-    strokeLine(dc, x, y, x + k * dx, y);
-    strokeLine(dc, x, y, x, y + k * dy);
-  });
   return dc.getImage();
 }
 
@@ -257,7 +253,7 @@ function reactor(size, b) {
   arc(dc, c, c, c - 15, 0, 1, C.redDim, 4);
   arc(dc, c, c, c - 15, 0, b.level, b.pct <= 20 ? C.red : C.gold, 4);
   arc(dc, c, c, c - 22, 0, 1, C.goldDim, 1);
-  for (let s = 0; s < 12; s++) arc(dc, c, c, c - 27, s / 12 + 0.012, s / 12 + 0.07, C.redDim, 3);
+  for (let s = 0; s < 12; s++) arc(dc, c, c, c - 27, s / 12 + 0.012, s / 12 + 0.07, C.goldDim, 2);
   return dc.getImage();
 }
 
@@ -289,7 +285,7 @@ function liveClock(stack, font, color, center) {
   t.applyTimerStyle();
   t.font = font;
   t.textColor = color;
-  t.shadowColor = C.red;
+  t.shadowColor = C.glow;
   t.shadowRadius = 8;
   t.shadowOffset = new Point(0, 0);
   t.minimumScaleFactor = 0.5;
@@ -314,7 +310,7 @@ function sectionLabel(parent, label) {
   const r = row(parent, 6);
   const bar = r.addStack();
   bar.size = new Size(3, 10);
-  bar.backgroundColor = C.red;
+  bar.backgroundColor = C.gold;
   addText(r, label, F.heavy(10), C.gold);
   r.addSpacer();
   return r;
@@ -357,7 +353,7 @@ function small(d) {
   top.addSpacer();
   batteryBadge(top, d.b, 9);
   w.addSpacer(3);
-  addText(w, shortGreeting(), F.demi(12), C.redSoft);
+  addText(w, shortGreeting(), F.demi(12), C.goldLight);
   w.addSpacer();
   liveClock(w, F.heavy(30), C.text);
   addText(w, fmtDate(new Date()), F.demi(12), C.gold);
@@ -402,13 +398,13 @@ function medium(d) {
   const main = row(w, 12);
   reactorClock(main, d, 132);
   const right = col(main, 3);
-  addText(right, greeting(), F.bold(14), C.text, { glow: C.red });
+  addText(right, greeting(), F.bold(14), C.text, { glow: C.glow });
   addText(right, status(d.b), F.med(11), C.muted);
   right.addSpacer();
   if (d.wx) {
     const wr = row(right, 6);
     addSymbol(wr, weatherSymbol(d.wx.code, d.wx.day), 24, C.gold);
-    addText(wr, `${Math.round(d.wx.temp)}°`, F.heavy(28), C.text, { glow: C.red });
+    addText(wr, `${Math.round(d.wx.temp)}°`, F.heavy(28), C.text, { glow: C.glow });
     const info = col(wr, 0);
     addText(info, (CONDITIONS[d.wx.code] || "Weather").toUpperCase(), F.demi(10), C.goldLight);
     addText(info, `${d.wx.city || ""}  H${Math.round(d.wx.hi)}° L${Math.round(d.wx.lo)}°`.trim(), F.med(10), C.muted);
@@ -416,7 +412,7 @@ function medium(d) {
     addSymbol(sun, "sunrise.fill", 10, C.gold);
     addText(sun, fmtSun(d.wx.sunrise), F.demi(10), C.goldLight);
     sun.addSpacer(6);
-    addSymbol(sun, "sunset.fill", 10, C.red);
+    addSymbol(sun, "sunset.fill", 10, C.accent2);
     addText(sun, fmtSun(d.wx.sunset), F.demi(10), C.goldLight);
   } else {
     addText(right, "Weather offline. Open Scriptable and run Iron HUD once.", F.med(10), C.muted, { lines: 2 });
@@ -433,68 +429,124 @@ function listBlock(parent, items, emptyText, deniedText, render) {
   items.forEach((it) => render(parent, it));
 }
 
+function eventRow(p, ev, size) {
+  const r = row(p, 6);
+  const when = r.addStack();
+  when.size = new Size(size * 3.6, 0);
+  addText(when, whenLabel(ev), F.heavy(size - 1), C.gold, { scale: 0.85 });
+  addText(r, ev.title, F.med(size), C.text, { scale: 0.85 });
+  r.addSpacer();
+}
+function taskRow(p, t, size) {
+  const r = row(p, 6);
+  addSymbol(r, "diamond", size - 3, C.gold);
+  addText(r, t.title, F.med(size), C.text, { scale: 0.85 });
+  r.addSpacer();
+}
+function weatherBlock(parent, d, big) {
+  const wx = col(parent, 2);
+  if (!d.wx) {
+    addText(wx, "Weather offline. Open Scriptable and run Iron HUD once.", F.med(11), C.muted, { lines: 3 });
+    return wx;
+  }
+  const t = row(wx, 6);
+  addSymbol(t, weatherSymbol(d.wx.code, d.wx.day), big ? 28 : 24, C.gold);
+  addText(t, `${Math.round(d.wx.temp)}°`, F.heavy(big ? 38 : 32), C.text, { glow: C.glow });
+  addText(wx, `${(CONDITIONS[d.wx.code] || "Weather").toUpperCase()} · ${d.wx.city || ""}`, F.demi(11), C.goldLight);
+  addText(wx, `High ${Math.round(d.wx.hi)}°  ·  Low ${Math.round(d.wx.lo)}°`, F.med(11), C.muted);
+  const sun = row(wx, 4);
+  addSymbol(sun, "sunrise.fill", 11, C.gold);
+  addText(sun, fmtSun(d.wx.sunrise), F.demi(11), C.goldLight);
+  sun.addSpacer(10);
+  addSymbol(sun, "sunset.fill", 11, C.accent2);
+  addText(sun, fmtSun(d.wx.sunset), F.demi(11), C.goldLight);
+  return wx;
+}
+function countdownChip(parent, d) {
+  const chip = row(parent, 6);
+  chip.setPadding(3, 8, 3, 8);
+  chip.cornerRadius = 4;
+  chip.backgroundColor = new Color("#5ee7ff", 0.14);
+  addText(chip, d.cd.label.toUpperCase(), F.heavy(10), C.gold);
+  addText(chip, d.cd.days === 0 ? "TODAY" : `${d.cd.days} DAYS`, F.heavy(10), C.text);
+  return chip;
+}
+function agendaColumn(parent, d, max, size) {
+  const c = col(parent, 4);
+  sectionLabel(c, "AGENDA");
+  const items = d.events ? d.events.slice(0, max) : null;
+  listBlock(c, items, "Nothing scheduled.", "Allow Calendar in Scriptable.", (p, ev) => eventRow(p, ev, size));
+  c.addSpacer();
+  return c;
+}
+function tasksColumn(parent, d, max, size) {
+  const c = col(parent, 4);
+  sectionLabel(c, "TASKS");
+  const items = d.reminders ? d.reminders.slice(0, max) : null;
+  listBlock(c, items, "All clear.", "Allow Reminders in Scriptable.", (p, t) => taskRow(p, t, size));
+  c.addSpacer();
+  return c;
+}
+
 function large(d) {
   const w = base(360, 380);
-  w.setPadding(14, 16, 14, 16);
+  w.setPadding(16, 16, 14, 16);
   const head = row(w);
-  addText(head, "STARK INDUSTRIES · HUD", F.heavy(10), C.gold);
+  addText(head, "J.A.R.V.I.S", F.heavy(10), C.gold);
   head.addSpacer();
   batteryBadge(head, d.b, 10);
   w.addSpacer(4);
-  addText(w, greeting(), F.bold(17), C.text, { glow: C.red });
-  addText(w, status(d.b), F.med(11), C.muted);
-  w.addSpacer(8);
-
-  const mid = row(w, 14);
-  reactorClock(mid, d, 118);
-  const wx = col(mid, 2);
-  if (d.wx) {
-    const t = row(wx, 6);
-    addSymbol(t, weatherSymbol(d.wx.code, d.wx.day), 26, C.gold);
-    addText(t, `${Math.round(d.wx.temp)}°`, F.heavy(34), C.text, { glow: C.red });
-    addText(wx, (CONDITIONS[d.wx.code] || "Weather").toUpperCase(), F.demi(12), C.goldLight);
-    addText(wx, `${d.wx.city || ""} · H${Math.round(d.wx.hi)}° L${Math.round(d.wx.lo)}°`, F.med(11), C.muted);
-    const sun = row(wx, 4);
-    addSymbol(sun, "sunrise.fill", 11, C.gold);
-    addText(sun, fmtSun(d.wx.sunrise), F.demi(11), C.goldLight);
-    sun.addSpacer(8);
-    addSymbol(sun, "sunset.fill", 11, C.red);
-    addText(sun, fmtSun(d.wx.sunset), F.demi(11), C.goldLight);
-  } else {
-    addText(wx, "Weather offline. Open Scriptable and run Iron HUD once.", F.med(11), C.muted, { lines: 3 });
-  }
+  addText(w, greeting(), F.bold(18), C.text, { glow: C.glow });
+  addText(w, status(d.b), F.med(11), d.b.pct <= 20 && !d.b.charging ? C.redSoft : C.muted);
   w.addSpacer(10);
 
-  sectionLabel(w, "AGENDA");
-  w.addSpacer(4);
-  const ag = col(w, 3);
-  listBlock(ag, d.events, "Nothing scheduled, boss.", "Allow Calendar: open Scriptable and run Iron HUD.", (p, ev) => {
-    const r = row(p, 8);
-    const when = r.addStack(); when.size = new Size(40, 0);
-    addText(when, whenLabel(ev), F.heavy(11), C.gold);
-    addText(r, ev.title, F.med(12), C.text);
-    r.addSpacer();
-  });
-  w.addSpacer(8);
-
-  sectionLabel(w, "TASKS");
-  w.addSpacer(4);
-  const tk = col(w, 3);
-  listBlock(tk, d.reminders, "All clear. No reminders.", "Allow Reminders: open Scriptable and run Iron HUD.", (p, r0) => {
-    const r = row(p, 8);
-    addSymbol(r, "diamond", 9, C.red);
-    addText(r, r0.title, F.med(12), C.text);
-    r.addSpacer();
-    if (r0.due) addText(r, whenLabel({ start: r0.due, allDay: false }), F.demi(10), C.muted);
-  });
-
-  w.addSpacer();
+  const mid = row(w, 14);
+  reactorClock(mid, d, 112);
+  const right = col(mid, 6);
+  weatherBlock(right, d, false);
+  countdownChip(right, d);
+  mid.addSpacer();
+  w.addSpacer(12);
   divider(w);
-  w.addSpacer(6);
-  const foot = row(w, 6);
-  addText(foot, d.cd.label.toUpperCase(), F.heavy(11), C.gold);
-  foot.addSpacer();
-  addText(foot, d.cd.days === 0 ? "TODAY" : `${d.cd.days} DAYS`, F.heavy(13), C.text, { glow: C.red });
+  w.addSpacer(10);
+
+  const lists = row(w, 14);
+  lists.topAlignContent();
+  const a = agendaColumn(lists, d, 4, 12);
+  a.size = new Size(170, 0);
+  tasksColumn(lists, d, 4, 12);
+  w.addSpacer();
+  return w;
+}
+
+function extraLarge(d) {
+  const w = base(760, 380);
+  w.backgroundImage = backdrop(760, 380, 0.18, 0.5);
+  w.setPadding(16, 18, 16, 18);
+  const main = row(w, 20);
+  main.topAlignContent();
+
+  const left = col(main, 6);
+  left.size = new Size(210, 0);
+  const head = row(left);
+  addText(head, "J.A.R.V.I.S", F.heavy(10), C.gold);
+  head.addSpacer();
+  batteryBadge(head, d.b, 10);
+  addText(left, greeting(), F.bold(18), C.text, { glow: C.glow, lines: 2 });
+  addText(left, status(d.b), F.med(11), d.b.pct <= 20 && !d.b.charging ? C.redSoft : C.muted);
+  left.addSpacer(6);
+  const rc = row(left); rc.addSpacer(); reactorClock(rc, d, 150); rc.addSpacer();
+
+  const midCol = col(main, 10);
+  midCol.size = new Size(200, 0);
+  sectionLabel(midCol, "ATMOSPHERICS");
+  weatherBlock(midCol, d, true);
+  midCol.addSpacer(4);
+  countdownChip(midCol, d);
+
+  const right = col(main, 12);
+  agendaColumn(right, d, 4, 12);
+  tasksColumn(right, d, 3, 12);
   return w;
 }
 
@@ -623,7 +675,8 @@ async function gather() {
 function build(family, d) {
   switch (family) {
     case "small": return small(d);
-    case "large": case "extraLarge": return large(d);
+    case "large": return large(d);
+    case "extraLarge": return extraLarge(d);
     case "accessoryRectangular": return lockRect(d);
     case "accessoryCircular": return lockCircle(d);
     case "accessoryInline": return lockInline(d);

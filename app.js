@@ -79,9 +79,9 @@
     const r = (a * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
     return `<line x1="${(16 + c * 9.5).toFixed(1)}" y1="${(16 + s * 9.5).toFixed(1)}" x2="${(16 + c * 12.5).toFixed(1)}" y2="${(16 + s * 12.5).toFixed(1)}"/>`;
   }).join('');
-  const SUN = `<circle cx="16" cy="16" r="5.5" fill="none" stroke="#f6b93b" stroke-width="2"/><g stroke="#f6b93b" stroke-width="2" stroke-linecap="round">${rays}</g>`;
-  const MOON = '<path d="M19 4.5a11.5 11.5 0 1 0 8.5 16.4A9.5 9.5 0 0 1 19 4.5z" fill="none" stroke="#ffdc8f" stroke-width="2" stroke-linejoin="round"/>';
-  const CLOUD = () => '<path d="M9.5 26h13.5a5.5 5.5 0 0 0 .4-11A7.5 7.5 0 0 0 8.7 16.6 4.7 4.7 0 0 0 9.5 26z" fill="#0b0203" stroke="#ffdc8f" stroke-width="2" stroke-linejoin="round"/>';
+  const SUN = `<circle cx="16" cy="16" r="5.5" fill="none" stroke="#5ee7ff" stroke-width="2"/><g stroke="#5ee7ff" stroke-width="2" stroke-linecap="round">${rays}</g>`;
+  const MOON = '<path d="M19 4.5a11.5 11.5 0 1 0 8.5 16.4A9.5 9.5 0 0 1 19 4.5z" fill="none" stroke="#c9f6ff" stroke-width="2" stroke-linejoin="round"/>';
+  const CLOUD = () => '<path d="M9.5 26h13.5a5.5 5.5 0 0 0 .4-11A7.5 7.5 0 0 0 8.7 16.6 4.7 4.7 0 0 0 9.5 26z" fill="#03070b" stroke="#c9f6ff" stroke-width="2" stroke-linejoin="round"/>';
   function icon(k, day) {
     const sky = day ? SUN : MOON;
     const up = (s) => `<g transform="translate(0 -4)">${s}</g>`;
@@ -90,10 +90,10 @@
       case 'clear': body = sky; break;
       case 'partly': body = `<g transform="translate(-3 -4) scale(.85)">${sky}</g><g transform="translate(2 1)">${CLOUD()}</g>`; break;
       case 'cloud': body = CLOUD(); break;
-      case 'fog': body = '<g stroke="#ffdc8f" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="11" x2="27" y2="11"/><line x1="8" y1="17" x2="24" y2="17"/><line x1="5" y1="23" x2="27" y2="23"/></g>'; break;
-      case 'rain': body = up(CLOUD()) + '<g stroke="#ff6b5e" stroke-width="2.2" stroke-linecap="round"><line x1="11" y1="25" x2="10" y2="29"/><line x1="16" y1="25" x2="15" y2="29"/><line x1="21" y1="25" x2="20" y2="29"/></g>'; break;
-      case 'snow': body = up(CLOUD()) + '<g fill="#fff1dc"><circle cx="11" cy="27" r="1.6"/><circle cx="16" cy="29" r="1.6"/><circle cx="21" cy="27" r="1.6"/></g>'; break;
-      case 'storm': body = up(CLOUD()) + '<path d="M17 21l-4 6h3.5l-1.5 4 5-6.5h-3.5l1.5-3.5z" fill="#e3262e"/>'; break;
+      case 'fog': body = '<g stroke="#c9f6ff" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="11" x2="27" y2="11"/><line x1="8" y1="17" x2="24" y2="17"/><line x1="5" y1="23" x2="27" y2="23"/></g>'; break;
+      case 'rain': body = up(CLOUD()) + '<g stroke="#2fb8ff" stroke-width="2.2" stroke-linecap="round"><line x1="11" y1="25" x2="10" y2="29"/><line x1="16" y1="25" x2="15" y2="29"/><line x1="21" y1="25" x2="20" y2="29"/></g>'; break;
+      case 'snow': body = up(CLOUD()) + '<g fill="#eefcff"><circle cx="11" cy="27" r="1.6"/><circle cx="16" cy="29" r="1.6"/><circle cx="21" cy="27" r="1.6"/></g>'; break;
+      case 'storm': body = up(CLOUD()) + '<path d="M17 21l-4 6h3.5l-1.5 4 5-6.5h-3.5l1.5-3.5z" fill="#5ee7ff"/>'; break;
       default: body = CLOUD();
     }
     return `<svg viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
