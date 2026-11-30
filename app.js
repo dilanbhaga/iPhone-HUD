@@ -590,7 +590,9 @@
   // Hold the bottom-right button, slide to an app, let go to open it. A quick tap opens it too.
   const fan = $('fan'), core = $('fan-core'), fanItems = [...fan.querySelectorAll('.fan-item')];
   const fanLabel = $('fan-label');
-  const FAN_R = 118;
+  const FAN_R = 128;
+  // Torch: websites can't switch the flashlight, so this runs your "Torch" Shortcut and comes straight back.
+  $('fan-torch').setAttribute('href', `shortcuts://x-callback-url/run-shortcut?name=Torch&x-success=${encodeURIComponent(location.origin + location.pathname)}`);
   fanItems.forEach((el, i) => {
     const t = fanItems.length === 1 ? 0.5 : i / (fanItems.length - 1);
     const a = (180 + 90 * t) * Math.PI / 180; // from left (180°) to straight up (270°)
@@ -629,7 +631,7 @@
     fanItems.forEach((el, j) => el.classList.toggle('sel', j === i));
     fan.classList.toggle('has-sel', i >= 0);
     fanLabel.querySelector('b').textContent = i >= 0 ? fanItems[i].dataset.name : '';
-    fanLabel.querySelector('span').textContent = i >= 0 ? 'Release to open' : (fanMode === 'drag' ? 'Slide to an app' : 'Tap an app');
+    fanLabel.querySelector('span').textContent = i >= 0 ? (fanItems[i].dataset.verb || 'Release to open') : (fanMode === 'drag' ? 'Slide to an app' : 'Tap an app');
     if (i >= 0) haptic();
   }
   function launch(el) {

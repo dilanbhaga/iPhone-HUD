@@ -48,38 +48,63 @@
   <header class="top">
     <div class="brand"><span class="tag">J.A.R.V.I.S</span></div>
     <h1 class="greet">Set up your HUD</h1>
-    <p class="intro">Use the <b>Shortcuts</b> app to open the HUD, for example when you unplug your charger, and to send your calendar into it.</p>
+    <p class="intro">Press the <b>Action Button</b> to open the HUD. Hold the reactor in the HUD and slide to the torch to switch your flashlight.</p>
   </header>
 
   <section class="panel">
-    <div class="p-head"><span class="p-title">Open the HUD from your automation</span></div>
+    <div class="p-head"><span class="p-title">1 · The JARVIS shortcut</span></div>
     <ol class="steps">
       <li>
         <div>
-          <h2>Edit your automation</h2>
-          <p>Open <b>Shortcuts › Automation</b> and tap your <b>Charger › Is Disconnected</b> automation.</p>
-        </div>
-      </li>
-      <li>
-        <div>
-          <h2>Add "Open URLs"</h2>
-          <p>Below your wallpaper action, tap <b>+</b> (or the search bar), search <b>Open URLs</b> and add it. Paste this link into it:</p>
+          <h2>New shortcut</h2>
+          <p>Open <b>Shortcuts</b>, tap <b>+</b>, search <b>Open URLs</b> and add it. Paste this link into it:</p>
           <button class="chip copy-text" type="button" data-text="https://dilanbhaga.github.io/iPhone-HUD/">Copy HUD Link</button>
           <p class="copied" hidden>Copied</p>
         </div>
       </li>
       <li>
         <div>
-          <h2>Done</h2>
-          <p>Make sure <b>Run Immediately</b> is on. Next time you unplug, your wallpaper changes and the HUD opens.</p>
+          <h2>Name it JARVIS</h2>
+          <p>Tap the name at the top, type <b>JARVIS</b>, and tap <b>Done</b>.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="panel">
+    <div class="p-head"><span class="p-title">2 · The Action Button</span></div>
+    <ol class="steps">
+      <li>
+        <div>
+          <h2>Point it at JARVIS</h2>
+          <p>Go to <b>Settings › Action Button</b>. Swipe to <b>Shortcut</b>, tap <b>Choose a Shortcut</b>, and pick <b>JARVIS</b>.</p>
+          <p>Now press and hold the Action Button and the HUD opens.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="panel">
+    <div class="p-head"><span class="p-title">3 · The torch</span></div>
+    <ol class="steps">
+      <li>
+        <div>
+          <h2>Torch shortcut</h2>
+          <p>In <b>Shortcuts</b>, tap <b>+</b>, search <b>Set Flashlight</b> and add it. Tap <b>Turn</b> and change it to <b>Toggle</b>. Name the shortcut <b>Torch</b> (exactly that).</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h2>Use it</h2>
+          <p>In the HUD, hold the reactor button, slide to the <b>torch</b> icon and let go. The first time, iPhone asks to open Shortcuts. Tap <b>Open</b>.</p>
         </div>
       </li>
     </ol>
   </section>
 
   <section class="panel" id="calendar">
-    <div class="p-head"><span class="p-title">Add your calendar (optional)</span></div>
-    <p class="intro">Add these actions <b>before</b> Open URLs, and the HUD shows your agenda and battery.</p>
+    <div class="p-head"><span class="p-title">4 · Your calendar (optional)</span></div>
+    <p class="intro">Add these to the <b>JARVIS</b> shortcut, <b>above</b> Open URLs, and the HUD shows your agenda and battery.</p>
     <ol class="steps">
       <li>
         <div>
@@ -90,21 +115,21 @@
       <li>
         <div>
           <h2>Repeat with Each</h2>
-          <p>Add <b>Repeat with Each</b> (it uses the calendar events). Inside it, add a <b>Text</b> action and build this line, using the blue <b>Repeat Item</b> variable:</p>
+          <p>Add <b>Repeat with Each</b>. Inside it, add a <b>Text</b> action and build this line with the blue <b>Repeat Item</b> variable:</p>
           <p><b>Title</b> | <b>Start Date</b> | <b>End Date</b> | <b>Is All Day</b> | <b>Location</b></p>
-          <p>Tap each date and set <b>Date Format › ISO 8601</b>. Type the | marks between them.</p>
+          <p>Tap each date and set <b>Date Format › ISO 8601</b>. Type the | marks yourself.</p>
         </div>
       </li>
       <li>
         <div>
           <h2>Combine and encode</h2>
-          <p>After <b>End Repeat</b>, add <b>Combine Text</b> (Repeat Results, with <b>New Lines</b>), then <b>URL Encode</b> (Combined Text). Add <b>Get Battery Level</b>.</p>
+          <p>After <b>End Repeat</b>, add <b>Combine Text</b> (with <b>New Lines</b>), then <b>URL Encode</b>, then <b>Get Battery Level</b>.</p>
         </div>
       </li>
       <li>
         <div>
           <h2>Change the link</h2>
-          <p>In <b>Open URLs</b>, put the link, then type <b>?bat=</b> and insert <b>Battery Level</b>, then type <b>&amp;cal=</b> and insert <b>URL Encoded Text</b>.</p>
+          <p>In <b>Open URLs</b>, after the link type <b>?bat=</b> and insert <b>Battery Level</b>, then type <b>&amp;cal=</b> and insert <b>URL Encoded Text</b>.</p>
         </div>
       </li>
     </ol>

@@ -10,7 +10,7 @@ A futuristic heads-up display for your iPhone, in ice blue.
 - Weather where you are: temperature, conditions, high and low, sunrise and sunset, and the next few hours
 - Timer with quick lengths and an alarm
 - Stopwatch with laps
-- App launcher: hold the reactor button in the bottom-right corner, slide to WhatsApp, Instagram or Snapchat, and let go to open it (or just tap the button)
+- App launcher: hold the reactor button in the bottom-right corner, slide to WhatsApp, Instagram, Snapchat or the Torch, and let go (or just tap the button). The torch runs a one-action Shortcut named "Torch" (Set Flashlight › Toggle), since websites can't switch the flashlight
 
 **Home Screen widgets** (made with the free Scriptable app), in any size, including Lock Screen:
 - A live clock, the date and a greeting
