@@ -184,7 +184,14 @@
     try {
       let lat, lon, name;
       if (prefs.place) ({ lat, lon, name } = prefs.place);
-      else if (hostLoc) ({ lat, lon, name } = hostLoc);
+      else if (hostLoc) {
+        ({ lat, lon, name } = hostLoc);
+        if (!name || name === 'My Location') {
+          name = await placeName(lat, lon);
+          hostLoc.name = name;
+          save('hud-hostloc', hostLoc);
+        }
+      }
       else {
         ({ lat, lon } = await locate());
         const near = wx && wx.gps && Math.abs(wx.lat - lat) < 0.05 && Math.abs(wx.lon - lon) < 0.05;
@@ -705,7 +712,8 @@
       tasks.append(li);
     });
   }
-  let hostLoc = null;
+  // Location sent by a Shortcut (Safari's own location often fails when a Shortcut opens the HUD). Remembered.
+  let hostLoc = load('hud-hostloc', null);
   window.hudInject = (data) => {
     try {
       if (!data || typeof data !== 'object') return;
@@ -724,8 +732,9 @@
         el.classList.toggle('low', pct <= 20 && !data.battery.charging);
       }
       if (data.location && Number.isFinite(data.location.lat) && Number.isFinite(data.location.lon)) {
-        const first = !hostLoc;
-        hostLoc = { lat: data.location.lat, lon: data.location.lon, name: String(data.location.city || 'My Location') };
+        const first = !hostLoc || Math.abs(hostLoc.lat - data.location.lat) > 0.05 || Math.abs(hostLoc.lon - data.location.lon) > 0.05;
+        hostLoc = { lat: data.location.lat, lon: data.location.lon, name: String(data.location.city || (hostLoc && hostLoc.name) || 'My Location') };
+        save('hud-hostloc', hostLoc);
         if (first && !prefs.place) refreshWeather();
       }
     } catch { /* bad data: ignore */ }
@@ -742,7 +751,7 @@
   //   ?bat=<0-100>&cal=<lines of "Title|Start|End|All day|Location">  (dates in ISO 8601)
   function readShortcutLink() {
     const params = new URLSearchParams(location.search || location.hash.replace(/^#/, ''));
-    if (!params.has('cal') && !params.has('bat')) return;
+    if (!params.has('cal') && !params.has('bat') && !params.has('lat')) return;
     const yes = (v) => /^(yes|true|1)$/i.test(String(v || '').trim());
     const events = [];
     for (const line of String(params.get('cal') || '').split(/\r?\n/)) {
@@ -756,6 +765,11 @@
     const data = { at: Date.now(), reminders: [] };
     if (params.has('cal')) data.events = events;
     else data.events = agenda ? agenda.events : [];
+    const lat = parseFloat(String(params.get('lat') || '').replace(',', '.'));
+    const lon = parseFloat(String(params.get('lon') || '').replace(',', '.'));
+    if (Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+      data.location = { lat, lon, city: String(params.get('city') || '').slice(0, 60) };
+    }
     const bat = parseFloat(params.get('bat'));
     if (Number.isFinite(bat)) data.battery = { level: bat > 1 ? bat / 100 : bat, charging: yes(params.get('charging')) };
     window.hudInject(data);
