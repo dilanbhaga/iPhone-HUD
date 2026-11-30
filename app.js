@@ -206,7 +206,7 @@
     } catch (e) {
       setSys(!!wx);
       if (e && e.code === 1) {
-        showWxMsg('Location is turned off for this app. Tap the place name to search for a city.');
+        showWxMsg('Location is off. Go to Settings › Privacy & Security › Location Services › Safari Websites and choose While Using, then reopen the HUD and tap Allow. Or tap the place name to pick a city.');
         if (!wx) setText($('w-cond'), 'No location');
         setText($('w-city'), 'Offline');
       } else if (!wx) {
@@ -540,7 +540,12 @@
   const fanLabel = $('fan-label');
   const FAN_R = 128;
   // Torch: websites can't switch the flashlight, so this runs your "Torch" Shortcut and comes straight back.
-  $('fan-torch').setAttribute('href', `shortcuts://x-callback-url/run-shortcut?name=Torch&x-success=${encodeURIComponent(location.origin + location.pathname)}`);
+  // In the Home Screen app there's no link back into the app, so skip the return link there:
+  // iPhone shows "◀ HUD" in the top-left corner to come straight back.
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  $('fan-torch').setAttribute('href', standalone
+    ? 'shortcuts://run-shortcut?name=Torch'
+    : `shortcuts://x-callback-url/run-shortcut?name=Torch&x-success=${encodeURIComponent(location.origin + location.pathname)}`);
   fanItems.forEach((el, i) => {
     const t = fanItems.length === 1 ? 0.5 : i / (fanItems.length - 1);
     const a = (180 + 90 * t) * Math.PI / 180; // from left (180°) to straight up (270°)
