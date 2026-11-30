@@ -99,7 +99,7 @@
     return `<svg viewBox="0 0 32 32" aria-hidden="true">${body}</svg>`;
   }
 
-  const temp = (c) => Math.round(prefs.unit === 'F' ? c * 9 / 5 + 32 : c);
+  const temp = (c) => Math.round(c); // always Celsius
   let wx = load('hud-weather', null);
   let wxBusy = false;
 
@@ -245,11 +245,6 @@
     } catch {
       showWxMsg("Couldn't search right now. Check your connection.");
     }
-  });
-  $('w-temp').addEventListener('click', () => {
-    prefs.unit = prefs.unit === 'F' ? 'C' : 'F';
-    savePrefs();
-    renderWeather();
   });
 
   // ---------- Timer ----------
