@@ -258,8 +258,7 @@ function reactor(size, b) {
   }
   arc(dc, c, c, c - 15, 0, 1, C.redDim, 4);
   arc(dc, c, c, c - 15, 0, b.level, b.pct <= 20 ? C.red : C.gold, 4);
-  arc(dc, c, c, c - 22, 0, 1, C.goldDim, 1);
-  for (let s = 0; s < 12; s++) arc(dc, c, c, c - 27, s / 12 + 0.012, s / 12 + 0.07, C.goldDim, 2);
+  arc(dc, c, c, c - 21, 0, 1, new Color("#5ee7ff", 0.12), 1);
   return dc.getImage();
 }
 
@@ -407,9 +406,14 @@ function reactorClock(parent, d, size) {
   r.layoutVertically();
   r.centerAlignContent();
   r.addSpacer();
-  const t = row(r); t.addSpacer(); liveClock(t, F.heavy(size * 0.17), C.text, true); t.addSpacer();
-  const dt = row(r); dt.addSpacer(); addText(dt, fmtDate(new Date()), F.demi(size * 0.085), C.gold, { center: true }); dt.addSpacer();
-  const bt = row(r); bt.addSpacer(); addText(bt, `PWR ${d.b.pct}%${d.b.charging ? " ⚡︎" : ""}`, F.demi(size * 0.075), d.b.pct <= 20 ? C.red : C.muted, { center: true }); bt.addSpacer();
+  // Keep the text well inside the inner ring (about 70% of the circle's width).
+  const inner = r.addStack();
+  inner.layoutVertically();
+  inner.size = new Size(size * 0.7, 0);
+  inner.spacing = 1;
+  const t = row(inner); t.addSpacer(); liveClock(t, F.heavy(size * 0.14), C.text, true); t.addSpacer();
+  const dt = row(inner); dt.addSpacer(); addText(dt, fmtDate(new Date()), F.demi(size * 0.075), C.gold, { center: true }); dt.addSpacer();
+  const bt = row(inner); bt.addSpacer(); addText(bt, `PWR ${d.b.pct}%${d.b.charging ? " ⚡︎" : ""}`, F.demi(size * 0.065), d.b.pct <= 20 ? C.red : C.muted, { center: true }); bt.addSpacer();
   r.addSpacer();
   return r;
 }
