@@ -26,6 +26,10 @@ A futuristic heads-up display for your iPhone, in ice blue.
 
 **Wallpapers** for the Lock Screen and Home Screen, in `wallpapers/`.
 
+## The JARVIS iPhone app
+
+A real app (in `ios/`) that shows the HUD full screen and adds your calendar, reminders, location, battery, torch, the best installed voice and keep-screen-on. Install it from a Mac with Xcode: see [ios/README.md](ios/README.md).
+
 ## Open the app
 
 https://dilanbhaga.github.io/iPhone-HUD/
