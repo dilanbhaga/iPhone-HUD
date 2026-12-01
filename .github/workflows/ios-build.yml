@@ -1,0 +1,40 @@
+name: iOS app build check
+
+# Builds the JARVIS iPhone app on a Mac (simulator build, no signing) to catch compile errors.
+on:
+  push:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build the app for the iPhone simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ios/JarvisHUD.xcodeproj \
+            -target JarvisHUD \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee build.log
+
+      - name: Report compiler errors
+        if: failure()
+        run: |
+          grep -E "(error|fatal error):" build.log | sort -u | head -40 | while IFS= read -r line; do
+            echo "::error::${line}"
+          done

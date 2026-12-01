@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSCalendarsUsageDescription</key>
+	<string>JARVIS shows your upcoming events in the HUD.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>JARVIS shows your upcoming events in the HUD.</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>JARVIS shows your reminders in the HUD.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>JARVIS shows your reminders in the HUD.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>JARVIS uses your location for the local weather.</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>whatsapp</string>
+		<string>instagram</string>
+		<string>snapchat</string>
+	</array>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
+</dict>
+</plist>

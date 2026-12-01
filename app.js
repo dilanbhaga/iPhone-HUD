@@ -6,6 +6,10 @@
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 
+  // Running inside the JARVIS iPhone app? It handles speech, torch, screen-on, calendar and location natively.
+  const nativeBridge = (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.hud) || null;
+  const toNative = (msg) => { try { nativeBridge.postMessage(msg); return true; } catch { return false; } };
+
   const prefs = Object.assign(
     { unit: 'C', place: null, tab: 'timer', voice: true },
     load('hud-prefs', {}),
@@ -179,6 +183,8 @@
   }
 
   async function refreshWeather() {
+    // In the app, wait for the app to send your location instead of asking the web view.
+    if (nativeBridge && !prefs.place && !hostLoc) return;
     if (wxBusy) return;
     wxBusy = true;
     try {
@@ -405,7 +411,15 @@
     awakeBtn.setAttribute('aria-pressed', String(wantAwake));
     awakeBtn.textContent = wantAwake ? 'Screen Locked On' : 'Keep Screen On';
   }
-  if ('wakeLock' in navigator) {
+  if (nativeBridge) {
+    awakeBtn.hidden = false;
+    awakeBtn.addEventListener('click', () => {
+      wantAwake = !wantAwake;
+      toNative({ type: 'awake', on: wantAwake });
+      awakeBtn.setAttribute('aria-pressed', String(wantAwake));
+      awakeBtn.textContent = wantAwake ? 'Screen Locked On' : 'Keep Screen On';
+    });
+  } else if ('wakeLock' in navigator) {
     awakeBtn.hidden = false;
     awakeBtn.addEventListener('click', () => {
       wantAwake = !wantAwake;
@@ -428,6 +442,13 @@
   let nativeVoice = false;
   function speak(text, force) {
     if (!prefs.voice && !force) return;
+    if (nativeBridge) {
+      const btn = $('brief');
+      btn.classList.add('talking');
+      setTimeout(() => btn.classList.remove('talking'), Math.min(12000, 600 + text.length * 70));
+      toNative({ type: 'speak', text });
+      return;
+    }
     if (nativeVoice) {
       const btn = $('brief');
       btn.classList.add('talking');
@@ -526,6 +547,8 @@
     }, fast ? 600 : 2500);
   }
   boot.addEventListener('click', startBoot);
+  // The app speaks natively, so it can power up without a tap.
+  if (nativeBridge) setTimeout(startBoot, 400);
   boot.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') startBoot(); });
   $('boot-go').focus({ preventScroll: true });
 
@@ -586,6 +609,11 @@
     window.__hudLastLaunch = el.getAttribute('href');
     el.classList.add('launch');
     haptic();
+    if (nativeBridge && el.id === 'fan-torch') {
+      toNative({ type: 'torch' });
+      setTimeout(() => { el.classList.remove('launch'); setFanOpen(false); }, 200);
+      return;
+    }
     setTimeout(() => {
       location.href = el.getAttribute('href');
       el.classList.remove('launch');
