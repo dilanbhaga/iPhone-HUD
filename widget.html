@@ -35,6 +35,7 @@
   .optional[open] summary::after { transform: rotate(45deg); }
   .intro { margin: 0; font-size: 17px; line-height: 1.45; color: var(--muted); }
   .intro b { color: var(--gold-light); }
+  .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 17px; font-weight: 600; }
   .walls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .walls figure { margin: 0; display: grid; gap: 6px; }
   .walls img { width: 100%; height: auto; display: block; border: 1px solid var(--gold-dim); -webkit-touch-callout: default; }
@@ -58,6 +59,12 @@
       <button id="voice-test" type="button" class="chip">Test</button>
     </div>
     <p id="voice-tip" class="vp-tip">For a better voice, download a free one: <b>Settings › Accessibility › Spoken Content › Voices › English</b>, then <b>Jamie (Premium)</b> under United Kingdom. Safari may not list it, so pick the best one here.</p>
+  </section>
+
+  <section class="panel" id="display">
+    <div class="p-head"><span class="p-title">Display</span></div>
+    <div class="set-row"><span>3D tilt effect</span><button id="tilt-toggle" type="button" class="chip" aria-pressed="true">On</button></div>
+    <div class="set-row"><span>Battery saver</span><button id="saver-toggle" type="button" class="chip" aria-pressed="false">Off</button></div>
   </section>
 
   <section class="panel">
@@ -221,6 +228,17 @@
   }
   renderToggle();
   toggle.addEventListener('click', () => { write({ voice: read().voice === false }); renderToggle(); });
+
+  // Display toggles (read by the HUD when you go back to it)
+  const flip = (id, key, def) => {
+    const btn = document.getElementById(id);
+    const value = () => (read()[key] === undefined ? def : !!read()[key]);
+    const render = () => { btn.setAttribute('aria-pressed', String(value())); btn.textContent = value() ? 'On' : 'Off'; };
+    btn.addEventListener('click', () => { write({ [key]: !value() }); render(); });
+    render();
+  };
+  flip('tilt-toggle', 'tilt', true);
+  flip('saver-toggle', 'saver', false);
   sel.addEventListener('change', () => { write({ voiceURI: sel.value || null }); say('Voice updated. At your service, boss.'); });
   document.getElementById('voice-test').addEventListener('click', () => say('Good evening, boss. All systems online.'));
 })();

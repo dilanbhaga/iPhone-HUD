@@ -1,5 +1,5 @@
 // Network first so updates arrive; cached copy when offline (e.g. no signal on the road).
-const CACHE = 'iron-hud-v21';
+const CACHE = 'iron-hud-v22';
 const ASSETS = [
   './',
   'index.html',

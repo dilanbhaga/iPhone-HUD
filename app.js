@@ -11,10 +11,13 @@
   const toNative = (msg) => { try { nativeBridge.postMessage(msg); return true; } catch { return false; } };
 
   const prefs = Object.assign(
-    { unit: 'C', place: null, tab: 'timer', voice: true },
+    { unit: 'C', place: null, tab: 'timer', voice: true, tilt: true, saver: false },
     load('hud-prefs', {}),
   );
   const savePrefs = () => save('hud-prefs', prefs);
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Battery saver: no animations, glows or blur, pure black, slower updates.
+  document.documentElement.classList.toggle('saver', !!prefs.saver);
 
   // ---------- Sound (unlocked by the first tap; iOS needs that) ----------
   let audio = null;
@@ -109,7 +112,7 @@
 
   function setSys(ok) {
     $('sys').classList.toggle('down', !ok);
-    $('sys').lastChild.textContent = ok ? 'All systems online' : 'Satellite link down';
+    $('sys').lastChild.textContent = !ok ? 'Satellite link down' : prefs.saver ? 'Power saving' : 'All systems online';
   }
   function showWxMsg(text) { $('w-msg').hidden = !text; $('w-msg').textContent = text || ''; }
 
@@ -376,13 +379,14 @@
   });
   let swRaf = 0;
   function swLoop() {
-    cancelAnimationFrame(swRaf);
+    cancelAnimationFrame(swRaf); clearTimeout(swRaf);
+    const next = (fn) => (prefs.saver ? setTimeout(fn, 100) : requestAnimationFrame(fn));
     const step = () => {
       if (!sw.run || $('sw-pane').hidden) { swRaf = 0; return; }
       renderSwTime();
-      swRaf = requestAnimationFrame(step);
+      swRaf = next(step);
     };
-    swRaf = requestAnimationFrame(step);
+    swRaf = next(step);
   }
 
   // ---------- Tabs ----------
@@ -436,6 +440,9 @@
     const p = load('hud-prefs', {});
     prefs.voice = p.voice !== false;
     prefs.voiceURI = p.voiceURI || null;
+    if (p.tilt !== undefined) prefs.tilt = p.tilt !== false;
+    if (p.saver !== undefined && !!p.saver !== !!prefs.saver) setSaver(!!p.saver, false);
+    else if (window.__hudTilt) window.__hudTilt.update();
   });
   // When the HUD runs inside the Scriptable "HUD" script, the iPhone's own speech engine talks
   // (it can use downloaded voices such as Jamie, which Safari often hides from web pages).
@@ -515,10 +522,11 @@
   function startBoot() {
     if (booted) return;
     booted = true;
+    if (window.__hudTilt) window.__hudTilt.start();
     unlockAudio();
     powerUpSound();
     boot.classList.add('on');
-    const fast = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fast = reducedMotion || !!prefs.saver;
     const lines = [
       ['Arc reactor', 'Online'],
       ['Atmospherics', wx ? 'Online' : 'Linking'],
@@ -548,7 +556,10 @@
   }
   boot.addEventListener('click', startBoot);
   // The app speaks natively, so it can power up without a tap.
-  if (nativeBridge) setTimeout(startBoot, 400);
+  if (nativeBridge) {
+    setTimeout(startBoot, 400);
+    document.addEventListener('pointerdown', () => window.__hudTilt && window.__hudTilt.start(), { once: true });
+  }
   boot.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') startBoot(); });
   $('boot-go').focus({ preventScroll: true });
 
@@ -809,6 +820,80 @@
   renderAgenda();
   setInterval(renderAgenda, 60 * 1000);
 
+  // ---------- 3D tilt: the HUD shifts as you tilt the phone, like a hologram ----------
+  window.__hudTilt = (() => {
+    const root = document.documentElement;
+    const clamp = (v) => Math.max(-1, Math.min(1, v));
+    let listening = false, raf = 0, base = null, lastEvent = 0;
+    const target = { x: 0, y: 0 }, now = { x: 0, y: 0 };
+    const wanted = () => prefs.tilt && !prefs.saver && !reducedMotion;
+    function onOrient(e) {
+      if (e.beta == null || e.gamma == null) return;
+      const ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+      let x = e.gamma, y = e.beta;
+      if (ang === 90) { x = e.beta; y = -e.gamma; } else if (ang === -90 || ang === 270) { x = -e.beta; y = e.gamma; }
+      if (!base) base = { x, y };
+      // Slowly re-centre on however you're holding the phone, so only movement shows.
+      base.x += (x - base.x) * 0.004;
+      base.y += (y - base.y) * 0.004;
+      target.x = clamp((x - base.x) / 14);
+      target.y = clamp((y - base.y) / 14);
+      lastEvent = performance.now();
+      if (!raf) raf = requestAnimationFrame(step);
+    }
+    function step() {
+      now.x += (target.x - now.x) * 0.14;
+      now.y += (target.y - now.y) * 0.14;
+      root.style.setProperty('--tx', now.x.toFixed(4));
+      root.style.setProperty('--ty', now.y.toFixed(4));
+      const moving = Math.abs(target.x - now.x) > 0.001 || Math.abs(target.y - now.y) > 0.001;
+      raf = moving || performance.now() - lastEvent < 250 ? requestAnimationFrame(step) : 0;
+    }
+    function attach() {
+      if (listening || !wanted()) return;
+      listening = true;
+      window.addEventListener('deviceorientation', onOrient);
+    }
+    function detach() {
+      if (listening) window.removeEventListener('deviceorientation', onOrient);
+      listening = false; base = null;
+      cancelAnimationFrame(raf); raf = 0;
+      target.x = target.y = now.x = now.y = 0;
+      root.style.setProperty('--tx', '0');
+      root.style.setProperty('--ty', '0');
+    }
+    // iPhone asks permission for motion; it has to come from a tap.
+    function start() {
+      if (!wanted()) { detach(); return; }
+      const DOE = window.DeviceOrientationEvent;
+      if (!DOE) return;
+      if (typeof DOE.requestPermission === 'function') {
+        DOE.requestPermission().then((s) => { if (s === 'granted') attach(); }).catch(() => {
+          document.addEventListener('pointerdown', start, { once: true });
+        });
+      } else attach();
+    }
+    return { start, update: () => (wanted() ? start() : detach()), stop: detach };
+  })();
+
+  // ---------- Battery saver ----------
+  const saverBtn = $('saver');
+  function renderSaver() {
+    saverBtn.setAttribute('aria-pressed', String(!!prefs.saver));
+    saverBtn.textContent = prefs.saver ? 'Battery Saver On' : 'Battery Saver';
+  }
+  function setSaver(on, speakIt) {
+    prefs.saver = on; savePrefs();
+    document.documentElement.classList.toggle('saver', on);
+    renderSaver();
+    setSys(!$('sys').classList.contains('down'));
+    window.__hudTilt.update();
+    if (sw.run) swLoop();
+    if (speakIt) speak(on ? 'Battery saver on, boss.' : 'Battery saver off. Full power.');
+  }
+  saverBtn.addEventListener('click', () => setSaver(!prefs.saver, true));
+  renderSaver();
+
   // ---------- Run ----------
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
@@ -822,8 +907,18 @@
   renderTimerControls();
   showTab(prefs.tab === 'sw' ? 'sw' : 'timer');
   refreshWeather();
-  setInterval(() => { tickClock(); if (timer.state !== 'idle') renderTimer(); }, 250);
-  setInterval(() => { if (document.visibilityState === 'visible') refreshWeather(); }, 15 * 60 * 1000);
+  (function tickLoop() {
+    tickClock();
+    if (timer.state !== 'idle') renderTimer();
+    setTimeout(tickLoop, prefs.saver ? 1000 : 250);
+  })();
+  let lastWx = Date.now();
+  setInterval(() => {
+    // Weather every 15 minutes (every 30 in battery saver).
+    if (document.visibilityState !== 'visible' || Date.now() - lastWx < (prefs.saver ? 30 : 15) * 60 * 1000 - 5000) return;
+    lastWx = Date.now();
+    refreshWeather();
+  }, 60 * 1000);
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});

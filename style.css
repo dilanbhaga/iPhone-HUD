@@ -1,6 +1,8 @@
 /* Layout: Stark-style HUD. Greeting bar, an arc-reactor clock, then two angled panels
    (weather, chrono); side by side in landscape. One deliberate dark look in red and gold. */
 :root {
+  --tx: 0;
+  --ty: 0;
   --bg: #03070b;
   --panel: rgba(16, 52, 70, .42);
   --panel-2: rgba(4, 16, 24, .6);
@@ -490,3 +492,30 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid 
   .boot.on .b1, .boot.on .b2, .boot.on .b3 { animation: none; stroke-dashoffset: 0; }
   .rings .sec, .ring .prog { transition: none; }
 }
+
+/* ---------- 3D tilt (values set from the phone's motion) ---------- */
+.reactor {
+  transform: perspective(800px) rotateY(calc(var(--tx) * 9deg)) rotateX(calc(var(--ty) * -9deg)) translate3d(calc(var(--tx) * 10px), calc(var(--ty) * 8px), 0);
+  will-change: transform;
+}
+.top, .panel { transform: translate3d(calc(var(--tx) * 4px), calc(var(--ty) * 3px), 0); }
+.scan { transform: translate3d(calc(var(--tx) * -9px), calc(var(--ty) * -9px), 0) scale(1.05); }
+
+/* ---------- Battery saver: still, flat, pure black ---------- */
+html.saver *, html.saver *::before, html.saver *::after {
+  animation: none !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+  text-shadow: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.saver, html.saver body { background: #000; }
+html.saver .scan { display: none; }
+html.saver .panel { background: #000; }
+html.saver .reactor, html.saver .top, html.saver .panel { transform: none; will-change: auto; }
+html.saver .rings .ticks, html.saver .rings .dots { display: none; }
+html.saver .fan-scrim { background: rgba(0, 0, 0, .9); }
+#saver[aria-pressed="true"] { color: #7dffb0; border-color: rgba(125, 255, 176, .5); }
