@@ -553,22 +553,6 @@ html { scroll-behavior: smooth; }
 .fx-mag.fx-dragging { transition: transform .1s ease-out, background-color .2s, color .2s, border-color .2s; }
 .fx-mag:active { --press: .94; filter: brightness(1.25); }
 
-/* Targeting reticle where you tap. */
-.fx-reticle {
-  position: fixed; z-index: 24; width: 64px; height: 64px; margin: -32px 0 0 -32px;
-  pointer-events: none;
-  animation: fx-ret .7s cubic-bezier(.2, .8, .2, 1) forwards;
-}
-.fx-reticle svg { width: 100%; height: 100%; display: block; overflow: visible; fill: none; stroke: var(--gold); stroke-width: 1.5; filter: drop-shadow(0 0 4px rgba(94, 231, 255, .8)); }
-.fx-reticle .fx-ri { stroke-dasharray: 4 4; transform-origin: 30px 30px; animation: fx-ret-spin .7s linear forwards; }
-@keyframes fx-ret {
-  0% { opacity: 0; transform: scale(1.7) rotate(-35deg); }
-  25% { opacity: 1; }
-  60% { opacity: .9; transform: scale(1) rotate(0deg); }
-  100% { opacity: 0; transform: scale(.85); }
-}
-@keyframes fx-ret-spin { to { transform: rotate(180deg); } }
-
 /* Frosted mini header once you scroll past the greeting (tap it to go back up). */
 .fx-bar {
   position: fixed; z-index: 8; top: 0; left: 0; right: 0;
@@ -614,10 +598,8 @@ html.saver { scroll-behavior: auto; }
 html.saver .panel { border-image: none; background: #000; }
 html.saver .fx-pre { opacity: 1; translate: none; }
 html.saver .fx-bar { background: #000; }
-html.saver .fx-reticle { display: none; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .fx-pre { opacity: 1; translate: none; }
-  .fx-reticle { display: none; }
   .fx-mag, .fx-bar, .fx-top, .panel { transition: none; }
 }

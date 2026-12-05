@@ -1,6 +1,6 @@
 // Touch effects for the HUD:
 //   magnetic buttons with press feedback, a spotlight and lean on panels under your finger,
-//   a targeting reticle where you tap, panels that slide in as you scroll,
+//   panels that slide in as you scroll,
 //   a frosted mini header once you scroll down, and a back-to-top button.
 // Everything switches off in Battery Saver and for people who ask for reduced motion.
 (() => {
@@ -62,22 +62,9 @@
     panelEl = null;
   }
 
-  // ---------- Targeting reticle where you tap ----------
-  const RETICLE = '<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="22"/><circle class="fx-ri" cx="30" cy="30" r="13"/><path d="M30 1v9M30 50v9M1 30h9M50 30h9"/></svg>';
-  function reticle(x, y) {
-    const d = document.createElement('div');
-    d.className = 'fx-reticle';
-    d.style.left = `${x}px`;
-    d.style.top = `${y}px`;
-    d.innerHTML = RETICLE;
-    document.body.append(d);
-    setTimeout(() => d.remove(), 800);
-  }
-
   // ---------- Pointer wiring ----------
   document.addEventListener('pointerdown', (e) => {
     if (calm() || !e.isPrimary) return;
-    if (!e.target.closest('#boot')) reticle(e.clientX, e.clientY);
     const mag = e.target.closest('.fx-mag');
     if (mag) { magEl = mag; mag.classList.add('fx-dragging'); magMove(e.clientX, e.clientY); }
     const panel = e.target.closest('.panel');
