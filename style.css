@@ -498,7 +498,8 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid 
   transform: perspective(800px) rotateY(calc(var(--tx) * 9deg)) rotateX(calc(var(--ty) * -9deg)) translate3d(calc(var(--tx) * 10px), calc(var(--ty) * 8px), 0);
   will-change: transform;
 }
-.top, .panel { transform: translate3d(calc(var(--tx) * 4px), calc(var(--ty) * 3px), 0); }
+.top { transform: translate3d(calc(var(--tx) * 4px), calc(var(--ty) * 3px), 0); }
+.panel { transform: perspective(900px) rotateX(var(--prx, 0deg)) rotateY(var(--pry, 0deg)) translate3d(calc(var(--tx) * 4px), calc(var(--ty) * 3px), 0); }
 .scan { transform: translate3d(calc(var(--tx) * -9px), calc(var(--ty) * -9px), 0) scale(1.05); }
 
 /* ---------- Battery saver: still, flat, pure black ---------- */
@@ -519,3 +520,104 @@ html.saver .reactor, html.saver .top, html.saver .panel { transform: none; will-
 html.saver .rings .ticks, html.saver .rings .dots { display: none; }
 html.saver .fan-scrim { background: rgba(0, 0, 0, .9); }
 #saver[aria-pressed="true"] { color: #7dffb0; border-color: rgba(125, 255, 176, .5); }
+
+/* ---------- Touch effects (effects.js) ---------- */
+@property --spot { syntax: "<number>"; inherits: false; initial-value: 0; }
+html { scroll-behavior: smooth; }
+
+/* Spotlight: the border and surface light up around your finger; the panel leans toward it. */
+.panel {
+  --sx: -600px;
+  --sy: -600px;
+  border-image: radial-gradient(240px circle at var(--sx) var(--sy), rgba(94, 231, 255, calc(.32 + var(--spot) * .63)), rgba(94, 231, 255, .32) 70%) 1;
+  background:
+    radial-gradient(220px circle at var(--sx) var(--sy), rgba(94, 231, 255, calc(var(--spot) * .13)), transparent 70%),
+    linear-gradient(180deg, var(--panel), var(--panel-2));
+  transition: --spot .5s ease, transform .6s cubic-bezier(.34, 1.56, .64, 1);
+}
+.panel.fx-lit { --spot: 1; transition: --spot .15s ease, transform .14s ease-out; }
+
+/* Slide in as you scroll (only panels that start below the screen). */
+.fx-pre { opacity: 0; translate: 0 28px; }
+.fx-pre.fx-in {
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity .6s ease, translate .75s cubic-bezier(.2, .8, .2, 1), --spot .5s ease, transform .6s cubic-bezier(.34, 1.56, .64, 1);
+}
+
+/* Magnetic buttons: pulled toward your finger, springing back on release; a press squeeze. */
+.fx-mag {
+  transform: translate(var(--mx, 0px), var(--my, 0px)) scale(var(--press, 1));
+  transition: transform .55s cubic-bezier(.34, 1.56, .64, 1), background-color .2s, color .2s, border-color .2s;
+}
+.fx-mag.fx-dragging { transition: transform .1s ease-out, background-color .2s, color .2s, border-color .2s; }
+.fx-mag:active { --press: .94; filter: brightness(1.25); }
+
+/* Targeting reticle where you tap. */
+.fx-reticle {
+  position: fixed; z-index: 24; width: 64px; height: 64px; margin: -32px 0 0 -32px;
+  pointer-events: none;
+  animation: fx-ret .7s cubic-bezier(.2, .8, .2, 1) forwards;
+}
+.fx-reticle svg { width: 100%; height: 100%; display: block; overflow: visible; fill: none; stroke: var(--gold); stroke-width: 1.5; filter: drop-shadow(0 0 4px rgba(94, 231, 255, .8)); }
+.fx-reticle .fx-ri { stroke-dasharray: 4 4; transform-origin: 30px 30px; animation: fx-ret-spin .7s linear forwards; }
+@keyframes fx-ret {
+  0% { opacity: 0; transform: scale(1.7) rotate(-35deg); }
+  25% { opacity: 1; }
+  60% { opacity: .9; transform: scale(1) rotate(0deg); }
+  100% { opacity: 0; transform: scale(.85); }
+}
+@keyframes fx-ret-spin { to { transform: rotate(180deg); } }
+
+/* Frosted mini header once you scroll past the greeting (tap it to go back up). */
+.fx-bar {
+  position: fixed; z-index: 8; top: 0; left: 0; right: 0;
+  display: flex; align-items: center; gap: 14px;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+  background: rgba(3, 7, 11, .6);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  border-bottom: 1px solid var(--gold-dim);
+  transform: translateY(-110%);
+  opacity: 0;
+  transition: transform .45s cubic-bezier(.2, .8, .2, 1), opacity .3s ease;
+  cursor: pointer;
+}
+.fx-bar.on { transform: none; opacity: 1; }
+.fx-bar .b-tag { font-family: var(--hud); font-weight: 800; font-size: 11px; letter-spacing: .3em; color: var(--gold); }
+.fx-bar .b-time { margin-left: auto; font-family: var(--hud); font-weight: 700; font-size: 17px; color: var(--text); font-variant-numeric: tabular-nums; }
+.fx-bar .b-temp, .fx-bar .b-pwr { font-size: 15px; font-weight: 700; letter-spacing: .08em; color: var(--gold-light); }
+.fx-bar span:empty { display: none; }
+
+/* Back to top (bottom-left, the reactor menu is bottom-right). */
+.fx-top {
+  position: fixed; z-index: 8;
+  left: calc(18px + env(safe-area-inset-left, 0px));
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  width: 48px; height: 48px; padding: 0; border-radius: 50%;
+  display: grid; place-items: center;
+  border: 1px solid var(--gold-dim);
+  background: rgba(4, 16, 24, .85);
+  color: var(--gold);
+  box-shadow: 0 0 14px rgba(47, 184, 255, .3);
+  opacity: 0; pointer-events: none;
+  transform: translateY(16px) scale(.8);
+  transition: opacity .3s ease, transform .45s cubic-bezier(.34, 1.56, .64, 1);
+  cursor: pointer;
+}
+.fx-top.on { opacity: 1; pointer-events: auto; transform: none; }
+.fx-top:active { transform: scale(.9); }
+.fx-top svg { width: 22px; height: 22px; }
+
+/* Battery saver and reduced motion: everything above stays still. */
+html.saver { scroll-behavior: auto; }
+html.saver .panel { border-image: none; background: #000; }
+html.saver .fx-pre { opacity: 1; translate: none; }
+html.saver .fx-bar { background: #000; }
+html.saver .fx-reticle { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .fx-pre { opacity: 1; translate: none; }
+  .fx-reticle { display: none; }
+  .fx-mag, .fx-bar, .fx-top, .panel { transition: none; }
+}
